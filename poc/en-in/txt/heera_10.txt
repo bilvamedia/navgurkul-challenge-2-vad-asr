@@ -1,0 +1,1 @@
+Send the EMI details and the GST invoice by email.

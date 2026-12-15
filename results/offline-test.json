@@ -1,0 +1,57 @@
+{
+  "at": "2026-12-14T21:55:08.524Z",
+  "baseUrl": "http://127.0.0.1:8765/challenge-2-vad-asr/poc",
+  "chrome": "Chrome/159.0.8154.58",
+  "mode": "headless Chrome with --host-resolver-rules=\"MAP * ~NOTFOUND, EXCLUDE 127.0.0.1\"",
+  "checks": {
+    "streamTurnsCorrect": true,
+    "whisperTurnsCorrect": true,
+    "zeroExternalRequests": true,
+    "externalDnsBlocked": true
+  },
+  "allPass": true,
+  "streamTurns": [
+    "CAN YOU HEAR ME CLEARLY",
+    "HELLO"
+  ],
+  "whisperTurns": [
+    "Can you hear me clearly?",
+    "Hello."
+  ],
+  "streamMs": 10696,
+  "whisperMs": 14969,
+  "requestCount": 29,
+  "externalRequestCount": 0,
+  "external": [],
+  "localRequests": [
+    "/app.js",
+    "/index.html",
+    "/models/ort/ort-wasm-simd-threaded.jsep.mjs",
+    "/models/ort/ort-wasm-simd-threaded.jsep.wasm",
+    "/models/ort/ort.min.js",
+    "/models/sherpa/sherpa-onnx-asr.js",
+    "/models/sherpa/sherpa-onnx-wasm-main-asr.data",
+    "/models/sherpa/sherpa-onnx-wasm-main-asr.js",
+    "/models/sherpa/sherpa-onnx-wasm-main-asr.wasm",
+    "/models/silero_vad.onnx",
+    "/models/whisper/ort-wasm-simd-threaded.jsep.mjs",
+    "/models/whisper/ort-wasm-simd-threaded.jsep.wasm",
+    "/models/whisper/transformers.min.js",
+    "/models/whisper/whisper-tiny.en/config.json",
+    "/models/whisper/whisper-tiny.en/generation_config.json",
+    "/models/whisper/whisper-tiny.en/onnx/decoder_model_merged_quantized.onnx",
+    "/models/whisper/whisper-tiny.en/onnx/encoder_model_quantized.onnx",
+    "/models/whisper/whisper-tiny.en/preprocessor_config.json",
+    "/models/whisper/whisper-tiny.en/tokenizer.json",
+    "/models/whisper/whisper-tiny.en/tokenizer_config.json",
+    "/samples/a_single.wav",
+    "/src/asr.worker.js",
+    "/src/sherpa.worker.js",
+    "/src/vad-engine.js",
+    "/src/vad.worker.js",
+    "/styles.css",
+    "<origin>/favicon.ico"
+  ],
+  "requestBytes": 294923256,
+  "failedRequests": []
+}

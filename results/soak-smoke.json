@@ -1,0 +1,100 @@
+{
+  "status": "done",
+  "wavUrl": "samples/f_three.wav",
+  "engine": "sherpa-onnx-streaming-zipformer-en-2023-06-21 (int8 encoder)",
+  "mode": "unpaced (accelerated): audio is fed frame-by-frame as fast as VAD+ASR accept it; audio-clock and wall-clock minutes differ",
+  "requestedAudioMinutes": 0.5,
+  "audioMinutes": 0.5,
+  "wallMs": 14749.40000000596,
+  "speedup": 2.04,
+  "frames": 938,
+  "config": {
+    "threshold": 0.5,
+    "minSilenceMs": 500,
+    "minSpeechMs": 250,
+    "prerollMs": 300,
+    "maxUtteranceMs": 30000
+  },
+  "fixtureSeconds": 13.45,
+  "loops": 3,
+  "turns": 6,
+  "turnsWithTranscript": 6,
+  "discarded": 0,
+  "maxUtteranceCuts": 0,
+  "errors": [],
+  "errorCount": 0,
+  "vad": {
+    "avgMsPerFrame": 1.6676972278717483,
+    "rtf": 0.052115538370992136,
+    "maxProb": 0.999994158744812
+  },
+  "asr": {
+    "feedCalls": 727,
+    "decodeMsTotal": 11259.699999809265,
+    "decodeRtf": 0.5048287302640453,
+    "initMs": 7587.5,
+    "wasmMemInitMB": 512
+  },
+  "memory": {
+    "baseline": {
+      "atAudioMin": 0.17,
+      "atWallMin": 0.09,
+      "jsHeapMB": 3.78,
+      "wasmMemMB": 512,
+      "turns": 2,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    "last": {
+      "atAudioMin": 0.5,
+      "atWallMin": 0.25,
+      "jsHeapMB": 3.66,
+      "wasmMemMB": 512,
+      "turns": 6,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "final"
+    },
+    "peak": {
+      "jsHeapMB": 3.86,
+      "wasmMemMB": 512
+    },
+    "jsHeapGrowthMB": -0.12,
+    "wasmMemGrowthMB": 0,
+    "gateJSHeapGrowthMB": 20,
+    "gatePass": true
+  },
+  "samples": [
+    {
+      "atAudioMin": 0.17,
+      "atWallMin": 0.09,
+      "jsHeapMB": 3.78,
+      "wasmMemMB": 512,
+      "turns": 2,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 0.33,
+      "atWallMin": 0.18,
+      "jsHeapMB": 3.86,
+      "wasmMemMB": 512,
+      "turns": 4,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 0.5,
+      "atWallMin": 0.25,
+      "jsHeapMB": 3.66,
+      "wasmMemMB": 512,
+      "turns": 6,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "final"
+    }
+  ]
+}

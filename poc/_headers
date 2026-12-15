@@ -1,0 +1,4 @@
+# Netlify response headers (ignored by non-Netlify static servers).
+# Model/runtime assets are frozen; let repeat visitors reuse them for a day.
+/models/*
+  Cache-Control: public, max-age=86400

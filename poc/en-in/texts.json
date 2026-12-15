@@ -1,0 +1,282 @@
+[
+  {
+    "id": "heera_01",
+    "voice": "Heera",
+    "category": "general",
+    "reference": "Please confirm my appointment for tomorrow morning at ten o'clock.",
+    "raw": "poc/en-in/heera_01_22k.wav",
+    "wav": "en-in/heera_01.wav",
+    "bytes": 167518,
+    "durationSec": 5.23
+  },
+  {
+    "id": "heera_02",
+    "voice": "Heera",
+    "category": "general",
+    "reference": "Can you hear me clearly?",
+    "raw": "poc/en-in/heera_02_22k.wav",
+    "wav": "en-in/heera_02.wav",
+    "bytes": 78510,
+    "durationSec": 2.45
+  },
+  {
+    "id": "heera_03",
+    "voice": "Heera",
+    "category": "general",
+    "reference": "I need to reschedule the meeting to Friday afternoon.",
+    "raw": "poc/en-in/heera_03_22k.wav",
+    "wav": "en-in/heera_03.wav",
+    "bytes": 141638,
+    "durationSec": 4.42
+  },
+  {
+    "id": "heera_04",
+    "voice": "Heera",
+    "category": "places",
+    "reference": "I live near Banjara Hills in Hyderabad.",
+    "raw": "poc/en-in/heera_04_22k.wav",
+    "wav": "en-in/heera_04.wav",
+    "bytes": 116330,
+    "durationSec": 3.63
+  },
+  {
+    "id": "heera_05",
+    "voice": "Heera",
+    "category": "places",
+    "reference": "The office is in Kondapur, close to the metro station.",
+    "raw": "poc/en-in/heera_05_22k.wav",
+    "wav": "en-in/heera_05.wav",
+    "bytes": 153250,
+    "durationSec": 4.79
+  },
+  {
+    "id": "heera_06",
+    "voice": "Heera",
+    "category": "places",
+    "reference": "My colleague Sridhar will call you from Warangal.",
+    "raw": "poc/en-in/heera_06_22k.wav",
+    "wav": "en-in/heera_06.wav",
+    "bytes": 122568,
+    "durationSec": 3.83
+  },
+  {
+    "id": "heera_07",
+    "voice": "Heera",
+    "category": "numbers",
+    "reference": "The flat costs sixty five lakh rupees and the registration is on the fourteenth of December.",
+    "raw": "poc/en-in/heera_07_22k.wav",
+    "wav": "en-in/heera_07.wav",
+    "bytes": 228430,
+    "durationSec": 7.14
+  },
+  {
+    "id": "heera_08",
+    "voice": "Heera",
+    "category": "numbers",
+    "reference": "My phone number is nine eight seven six five, four three two one zero.",
+    "raw": "poc/en-in/heera_08_22k.wav",
+    "wav": "en-in/heera_08.wav",
+    "bytes": 193532,
+    "durationSec": 6.05
+  },
+  {
+    "id": "heera_09",
+    "voice": "Heera",
+    "category": "acronyms",
+    "reference": "Please pay the UPI amount and share the Aadhaar number.",
+    "raw": "poc/en-in/heera_09_22k.wav",
+    "wav": "en-in/heera_09.wav",
+    "bytes": 147304,
+    "durationSec": 4.6
+  },
+  {
+    "id": "heera_10",
+    "voice": "Heera",
+    "category": "acronyms",
+    "reference": "Send the EMI details and the GST invoice by email.",
+    "raw": "poc/en-in/heera_10_22k.wav",
+    "wav": "en-in/heera_10.wav",
+    "bytes": 160392,
+    "durationSec": 5.01
+  },
+  {
+    "id": "heera_11",
+    "voice": "Heera",
+    "category": "hinglish",
+    "reference": "Please check the kagaz and tell me the khata number.",
+    "raw": "poc/en-in/heera_11_22k.wav",
+    "wav": "en-in/heera_11.wav",
+    "bytes": 125482,
+    "durationSec": 3.92
+  },
+  {
+    "id": "heera_12",
+    "voice": "Heera",
+    "category": "hinglish",
+    "reference": "Kal subah das baje call karna.",
+    "raw": "poc/en-in/heera_12_22k.wav",
+    "wav": "en-in/heera_12.wav",
+    "bytes": 94064,
+    "durationSec": 2.94
+  },
+  {
+    "id": "heera_13",
+    "voice": "Heera",
+    "category": "domain",
+    "reference": "The two BHK apartment has covered parking and a clubhouse.",
+    "raw": "poc/en-in/heera_13_22k.wav",
+    "wav": "en-in/heera_13.wav",
+    "bytes": 162136,
+    "durationSec": 5.06
+  },
+  {
+    "id": "heera_14",
+    "voice": "Heera",
+    "category": "long",
+    "reference": "The broadband connection is working fine, but the wifi signal drops near the kitchen and the terrace.",
+    "raw": "poc/en-in/heera_14_22k.wav",
+    "wav": "en-in/heera_14.wav",
+    "bytes": 253034,
+    "durationSec": 7.9
+  },
+  {
+    "id": "ravi_01",
+    "voice": "Ravi",
+    "category": "general",
+    "reference": "Please confirm my appointment for tomorrow morning at ten o'clock.",
+    "raw": "poc/en-in/ravi_01_22k.wav",
+    "wav": "en-in/ravi_01.wav",
+    "bytes": 142200,
+    "durationSec": 4.44
+  },
+  {
+    "id": "ravi_02",
+    "voice": "Ravi",
+    "category": "general",
+    "reference": "Can you hear me clearly?",
+    "raw": "poc/en-in/ravi_02_22k.wav",
+    "wav": "en-in/ravi_02.wav",
+    "bytes": 63822,
+    "durationSec": 1.99
+  },
+  {
+    "id": "ravi_03",
+    "voice": "Ravi",
+    "category": "general",
+    "reference": "I need to reschedule the meeting to Friday afternoon.",
+    "raw": "poc/en-in/ravi_03_22k.wav",
+    "wav": "en-in/ravi_03.wav",
+    "bytes": 117758,
+    "durationSec": 3.68
+  },
+  {
+    "id": "ravi_04",
+    "voice": "Ravi",
+    "category": "places",
+    "reference": "I live near Banjara Hills in Hyderabad.",
+    "raw": "poc/en-in/ravi_04_22k.wav",
+    "wav": "en-in/ravi_04.wav",
+    "bytes": 95082,
+    "durationSec": 2.97
+  },
+  {
+    "id": "ravi_05",
+    "voice": "Ravi",
+    "category": "places",
+    "reference": "The office is in Kondapur, close to the metro station.",
+    "raw": "poc/en-in/ravi_05_22k.wav",
+    "wav": "en-in/ravi_05.wav",
+    "bytes": 131588,
+    "durationSec": 4.11
+  },
+  {
+    "id": "ravi_06",
+    "voice": "Ravi",
+    "category": "places",
+    "reference": "My colleague Sridhar will call you from Warangal.",
+    "raw": "poc/en-in/ravi_06_22k.wav",
+    "wav": "en-in/ravi_06.wav",
+    "bytes": 105986,
+    "durationSec": 3.31
+  },
+  {
+    "id": "ravi_07",
+    "voice": "Ravi",
+    "category": "numbers",
+    "reference": "The flat costs sixty five lakh rupees and the registration is on the fourteenth of December.",
+    "raw": "poc/en-in/ravi_07_22k.wav",
+    "wav": "en-in/ravi_07.wav",
+    "bytes": 189036,
+    "durationSec": 5.9
+  },
+  {
+    "id": "ravi_08",
+    "voice": "Ravi",
+    "category": "numbers",
+    "reference": "My phone number is nine eight seven six five, four three two one zero.",
+    "raw": "poc/en-in/ravi_08_22k.wav",
+    "wav": "en-in/ravi_08.wav",
+    "bytes": 164730,
+    "durationSec": 5.15
+  },
+  {
+    "id": "ravi_09",
+    "voice": "Ravi",
+    "category": "acronyms",
+    "reference": "Please pay the UPI amount and share the Aadhaar number.",
+    "raw": "poc/en-in/ravi_09_22k.wav",
+    "wav": "en-in/ravi_09.wav",
+    "bytes": 123460,
+    "durationSec": 3.86
+  },
+  {
+    "id": "ravi_10",
+    "voice": "Ravi",
+    "category": "acronyms",
+    "reference": "Send the EMI details and the GST invoice by email.",
+    "raw": "poc/en-in/ravi_10_22k.wav",
+    "wav": "en-in/ravi_10.wav",
+    "bytes": 130848,
+    "durationSec": 4.09
+  },
+  {
+    "id": "ravi_11",
+    "voice": "Ravi",
+    "category": "hinglish",
+    "reference": "Please check the kagaz and tell me the khata number.",
+    "raw": "poc/en-in/ravi_11_22k.wav",
+    "wav": "en-in/ravi_11.wav",
+    "bytes": 114280,
+    "durationSec": 3.57
+  },
+  {
+    "id": "ravi_12",
+    "voice": "Ravi",
+    "category": "hinglish",
+    "reference": "Kal subah das baje call karna.",
+    "raw": "poc/en-in/ravi_12_22k.wav",
+    "wav": "en-in/ravi_12.wav",
+    "bytes": 84046,
+    "durationSec": 2.62
+  },
+  {
+    "id": "ravi_13",
+    "voice": "Ravi",
+    "category": "domain",
+    "reference": "The two BHK apartment has covered parking and a clubhouse.",
+    "raw": "poc/en-in/ravi_13_22k.wav",
+    "wav": "en-in/ravi_13.wav",
+    "bytes": 130550,
+    "durationSec": 4.08
+  },
+  {
+    "id": "ravi_14",
+    "voice": "Ravi",
+    "category": "long",
+    "reference": "The broadband connection is working fine, but the wifi signal drops near the kitchen and the terrace.",
+    "raw": "poc/en-in/ravi_14_22k.wav",
+    "wav": "en-in/ravi_14.wav",
+    "bytes": 205158,
+    "durationSec": 6.41
+  }
+]

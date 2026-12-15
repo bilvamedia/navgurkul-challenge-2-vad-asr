@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Client-side VAD + ASR — PoC</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<header>
+  <h1>On-device VAD + ASR</h1>
+  <p class="sub">Silero VAD v5 (ONNX Runtime Web) → streaming sherpa-onnx zipformer (default) or Whisper tiny.en batch (Transformers.js). No audio leaves this tab.</p>
+</header>
+
+<main>
+  <section class="card">
+    <div class="row">
+      <button id="btnStart" class="primary">Start microphone</button>
+      <button id="btnStop" disabled>Stop</button>
+      <label class="file">Load WAV <input id="file" type="file" accept="audio/*" /></label>
+      <span id="state" class="pill idle">IDLE</span>
+    </div>
+    <div class="row">
+      <span class="lbl">VAD p</span>
+      <div class="meter"><div id="pbar"></div></div>
+      <span id="pval" class="mono">0.00</span>
+      <span id="vadCost" class="mono dim">— ms/frame</span>
+    </div>
+    <div id="err" class="err" hidden></div>
+  </section>
+
+  <section class="card">
+    <h2>Settings</h2>
+    <div class="grid">
+      <label>threshold <input id="threshold" type="number" step="0.05" min="0.1" max="0.95" value="0.5" /></label>
+      <label>min silence ms <input id="minSilence" type="number" step="50" min="100" max="2000" value="500" /></label>
+      <label>min speech ms <input id="minSpeech" type="number" step="50" min="100" max="1000" value="250" /></label>
+      <label>pre-roll ms <input id="preroll" type="number" step="50" min="0" max="800" value="300" /></label>
+      <label>max utterance s <input id="maxUtt" type="number" step="1" min="5" max="60" value="30" /></label>
+      <label>ASR <select id="asrOn"><option value="1">on</option><option value="0">off (VAD only)</option></select></label>
+      <label>ASR engine <select id="engine"><option value="stream">sherpa zipformer (streaming, ~182 MB)</option><option value="whisper">Whisper tiny.en (batch, ~40 MB)</option></select></label>
+      <label>Whisper device <select id="device"><option value="wasm">WASM (CPU)</option><option value="webgpu">WebGPU</option></select></label>
+      <label>Barge-in <select id="barge"><option value="1">stop TTS on speech</option><option value="0">off</option></select></label>
+    </div>
+    <div class="row">
+      <button id="btnSpeak">Speak test phrase (TTS)</button>
+      <button id="btnClear">Clear transcript</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Transcript</h2>
+    <div id="live" class="live mono dim"></div>
+    <div id="turns"></div>
+  </section>
+
+  <section class="card">
+    <h2>Latency (this session)</h2>
+    <table id="stats">
+      <thead><tr><th>metric</th><th>p50</th><th>p95</th><th>n</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="dim mono" id="env"></p>
+  </section>
+</main>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Streaming ASR benchmark — Silero VAD + sherpa-onnx zipformer (WASM)</title>
+<style>
+  body { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin: 24px; background:#0f1115; color:#d7dce2; }
+  h1 { font-size: 18px; }
+  #log { white-space: pre-wrap; font-size: 12px; line-height: 1.45; }
+  .ok { color:#7ee787 } .warn { color:#f2cc60 } .err { color:#ff7b72 }
+  pre#out { background:#161b22; padding:12px; border-radius:6px; max-height:60vh; overflow:auto; }
+</style>
+</head>
+<body>
+<h1>Client-side VAD + streaming ASR (sherpa-onnx zipformer) — benchmark</h1>
+<div id="log">booting…</div>
+<pre id="out"></pre>
+<script type="module">
+import { VadEngine, percentile, FRAME_MS } from "./src/vad-engine.js";
+
+const qs = new URLSearchParams(location.search);
+const wavUrl = qs.get("wav") || "samples/f_three.wav";
+const knownOnsetMs = qs.has("onset") ? Number(qs.get("onset")) : null;
+const paced = qs.get("paced") !== "0"; // real-time pacing (32 ms per frame) by default
+const cfg = {
+  threshold: Number(qs.get("threshold") || 0.5),
+  minSilenceMs: Number(qs.get("minSilence") || 500),
+  minSpeechMs: Number(qs.get("minSpeech") || 250),
+  prerollMs: Number(qs.get("preroll") || 300),
+  maxUtteranceMs: Number(qs.get("maxUtt") || 30000),
+};
+const ORT_URL = new URL("./models/ort/ort.min.js", location.href).href;
+const ORT_WASM = new URL("./models/ort/", location.href).href;
+const SHERPA_BASE = new URL("./models/sherpa/", location.href).href;
+const SHERPA_API = new URL("./models/sherpa/sherpa-onnx-asr.js", location.href).href;
+const SHERPA_GLUE = new URL("./models/sherpa/sherpa-onnx-wasm-main-asr.js", location.href).href;
+
+const logEl = document.getElementById("log");
+const outEl = document.getElementById("out");
+const log = (s, cls = "") => { logEl.innerHTML += `\n<span class="${cls}">${s}</span>`; };
+window.__BENCH__ = { status: "running", wavUrl, engine: "sherpa-onnx-streaming-zipformer-en-2023-06-21", paced, config: cfg };
+
+const now = () => performance.now();
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function decodeTo16k(url) {
+  const t0 = now();
+  const ab = await (await fetch(url)).arrayBuffer();
+  const ctx = new AudioContext();
+  const buf = await ctx.decodeAudioData(ab.slice(0));
+  await ctx.close();
+  const targetSr = 16000;
+  const frames = Math.ceil(buf.duration * targetSr);
+  const off = new OfflineAudioContext(1, frames, targetSr);
+  const src = off.createBufferSource();
+  src.buffer = buf;
+  src.connect(off.destination);
+  src.start();
+  const rendered = await off.startRendering();
+  return { audio: rendered.getChannelData(0), decodeMs: now() - t0, sourceSeconds: buf.duration };
+}
+
+function makeWorker(url, type = "classic") {
+  return new Promise((resolve) => {
+    const w = new Worker(url, { type });
+    const pending = new Map();
+    let seq = 0;
+    w.addEventListener("message", (e) => {
+      const m = e.data;
+      if (m.id !== undefined && pending.has(m.id)) {
+        const { resolve, reject } = pending.get(m.id);
+        pending.delete(m.id);
+        if (m.type === "error") reject(new Error(m.message)); else resolve(m);
+      } else if (m.type === "ready") {
+        w.dispatchEvent(new CustomEvent("ready", { detail: m }));
+      } else if (m.type === "status") {
+        w.dispatchEvent(new CustomEvent("status", { detail: m }));
+      } else if (m.type === "error") {
+        w.dispatchEvent(new CustomEvent("failure", { detail: m }));
+      }
+    });
+    w.__call = (msg, transfer) => new Promise((res, rej) => {
+      const id = ++seq;
+      pending.set(id, { resolve: res, reject: rej });
+      w.postMessage({ ...msg, id }, transfer || []);
+    });
+    resolve(w);
+  });
+}
+
+async function main() {
+  log(`wav=${wavUrl} paced=${paced} cfg=${JSON.stringify(cfg)}`);
+
+  // 1) Silero VAD worker (ORT Web WASM, 1 thread)
+  const vad = await makeWorker("./src/vad.worker.js");
+  const vadReadyP = new Promise((res) => vad.addEventListener("ready", (e) => res(e.detail)));
+  vad.__call({
+    type: "init", ortUrl: ORT_URL, wasmPaths: ORT_WASM,
+    modelUrl: new URL("./models/silero_vad.onnx", location.href).href, numThreads: 1,
+  });
+  const vadReady = await Promise.race([
+    vadReadyP,
+    new Promise((_, rej) => setTimeout(() => rej(new Error("VAD init timeout 60s")), 60000)),
+  ]);
+  log(`VAD ready initMs=${vadReady.initMs.toFixed(0)} warmMs=${vadReady.warmMs.toFixed(1)}`, "ok");
+  window.__BENCH__.vadInit = { initMs: vadReady.initMs, warmMs: vadReady.warmMs };
+
+  // 2) sherpa-onnx streaming worker (loads ~190 MB of wasm + .data on first run)
+  const asr = await makeWorker("./src/sherpa.worker.js");
+  asr.addEventListener("failure", (e) => log("ASR failure: " + e.detail.message, "err"));
+  const asrReadyP = new Promise((res) => asr.addEventListener("ready", (e) => res(e.detail)));
+  asr.__call({ type: "init", baseUrl: SHERPA_BASE, apiUrl: SHERPA_API, glueUrl: SHERPA_GLUE, numThreads: 1 });
+  const asrReady = await Promise.race([
+    asrReadyP,
+    new Promise((_, rej) => setTimeout(() => rej(new Error("ASR init timeout 300s")), 300000)),
+  ]);
+  log(`ASR ready initMs=${asrReady.initMs.toFixed(0)} (glue+data ${asrReady.glueAndDataMs.toFixed(0)}, rec ${asrReady.recognizerMs.toFixed(1)})`, "ok");
+  window.__BENCH__.asrInit = {
+    initMs: asrReady.initMs, glueAndDataMs: asrReady.glueAndDataMs, recognizerMs: asrReady.recognizerMs,
+  };
+
+  // 3) Fixture
+  const { audio, decodeMs, sourceSeconds } = await decodeTo16k(wavUrl);
+  log(`decoded ${sourceSeconds.toFixed(2)}s -> ${(audio.length / 16000).toFixed(2)}s @16k in ${decodeMs.toFixed(0)}ms`);
+
+  const engine = new VadEngine(cfg);
+  const frameCosts = [];
+  const feedCosts = [];
+  const lagSamples = [];
+  const utterances = [];
+  let decodeCalls = 0;
+  let totalDecodeMs = 0;
+  let asrActive = false;
+  let cur = null;
+
+  const nFrames = Math.floor(audio.length / 512);
+  const t0 = now();
+  let maxProb = 0;
+
+  for (let i = 0; i < nFrames; i++) {
+    if (paced) {
+      const target = t0 + i * FRAME_MS;
+      const wait = target - now();
+      if (wait > 1) await sleep(wait);
+    }
+    const tWallFrame = now();
+    if (paced) {
+      const lag = tWallFrame - (t0 + i * FRAME_MS);
+      if (lag > 0) lagSamples.push(lag);
+    }
+
+    const frame = audio.slice(i * 512, i * 512 + 512);
+    const tFrame = i * FRAME_MS;
+    const m = await vad.__call({ type: "frame", data: frame });
+    frameCosts.push(m.ms);
+    if (m.prob > maxProb) maxProb = m.prob;
+
+    const events = engine.pushFrame(frame, m.prob, tFrame);
+    const evStart = events.find((e) => e.type === "speech-start");
+    const evEnd = events.find((e) => e.type === "utterance-end");
+
+    const feedOne = async (idx) => {
+      const f = audio.slice(idx * 512, idx * 512 + 512);
+      const r = await asr.__call({ type: "feed", samples: f });
+      feedCosts.push(r.ms);
+      decodeCalls += r.decodeCalls || 0;
+      cur.decodeMs += r.ms;
+      cur.decodeCalls += r.decodeCalls || 0;
+      cur.frames += 1;
+      if (r.text) {
+        if (!cur.firstPartial) {
+          cur.firstPartial = { text: r.text, atFrame: idx, atAudioTs: idx * FRAME_MS, wallTs: now() };
+          log(`utterance ${utterances.length + 1}: first partial at ${(idx * FRAME_MS)}ms audio: "${r.text}"`, "ok");
+        }
+        if (r.text !== cur.lastText) {
+          cur.lastText = r.text;
+          cur.partials.push({ atAudioTs: idx * FRAME_MS, text: r.text });
+        }
+      }
+    };
+
+    if (evStart) {
+      asrActive = true;
+      cur = {
+        startAudioTs: evStart.audioTs, confirmAudioTs: tFrame, startWallTs: now(),
+        partials: [], lastText: "", firstPartial: null, frames: 0, decodeMs: 0, decodeCalls: 0,
+      };
+      // feed the pre-roll + confirmation frames into the streaming decoder
+      // (evStart.audioTs is the first voiced frame; preRollFrames precede it in the VAD buffer)
+      const firstFrame = Math.max(0, Math.round(evStart.audioTs / FRAME_MS) - (evStart.preRollFrames || 0));
+      for (let k = firstFrame; k <= i; k++) await feedOne(k);
+      log(`frame ${i} (${tFrame}ms): speech-start audioTs=${evStart.audioTs} preRollFrames=${evStart.preRollFrames}`);
+    } else if (asrActive) {
+      await feedOne(i);
+    }
+
+    if (evEnd && cur) {
+      const rFin = await asr.__call({ type: "finish" });
+      feedCosts.push(rFin.ms);
+      decodeCalls += rFin.decodeCalls || 0;
+      const finalWall = now();
+      cur.finalText = rFin.text;
+      cur.finishMs = rFin.ms;
+      cur.audioMs = evEnd.durationMs;
+      cur.speechMs = evEnd.speechMs;
+      cur.endAudioTs = evEnd.audioEndTs;
+      cur.trailingSilenceMs = evEnd.trailingSilenceMs;
+      // Wall-clock latencies are only meaningful against real-time audio; in unpaced
+      // mode (paced=0) the loop runs faster than real time, so these are nulled out.
+      cur.firstPartialLatencyMs = paced && cur.firstPartial
+        ? cur.firstPartial.wallTs - (t0 + cur.startAudioTs) : null;
+      cur.lastSpeechToFinalMs = paced ? finalWall - (t0 + evEnd.audioEndTs) : null;
+      cur.endpointToFinalMs = paced ? finalWall - (t0 + tFrame) : null;
+      cur.decodeMs += rFin.ms;
+      cur.rtf = cur.decodeMs / evEnd.durationMs;
+      delete cur.lastText;
+      utterances.push(cur);
+      const fmt = (v) => (v == null ? "n/a" : v.toFixed(0) + "ms");
+      log(`utterance ${utterances.length}: dur=${evEnd.durationMs}ms final="${rFin.text}" ` +
+          `firstPartial=${fmt(cur.firstPartialLatencyMs)} ` +
+          `lastSpeechToFinal=${fmt(cur.lastSpeechToFinalMs)} endpointToFinal=${fmt(cur.endpointToFinalMs)} ` +
+          `decode=${cur.decodeMs.toFixed(0)}ms`, "ok");
+      await asr.__call({ type: "reset" });
+      asrActive = false;
+      cur = null;
+    }
+  }
+
+  const wallMs = now() - t0;
+  const audioMs = nFrames * FRAME_MS;
+  const fp = utterances.map((u) => u.firstPartialLatencyMs).filter((x) => x != null);
+  const lsf = utterances.map((u) => u.lastSpeechToFinalMs).filter((x) => x != null);
+  const epf = utterances.map((u) => u.endpointToFinalMs).filter((x) => x != null);
+  const pctOrNull = (arr, p) => (arr.length ? percentile(arr, p) : null);
+  const uttDecode = utterances.map((u) => u.decodeMs);
+  const totalAudioMs = utterances.reduce((a, u) => a + u.audioMs, 0);
+
+  const result = {
+    status: "done",
+    wavUrl,
+    engine: "sherpa-onnx-streaming-zipformer-en-2023-06-21 (int8 encoder)",
+    paced,
+    sourceSeconds,
+    audioSeconds: audioMs / 1000,
+    config: cfg,
+    knownOnsetMs,
+    frames: nFrames,
+    wallMs,
+    pacing: paced ? {
+      lagP50Ms: percentile(lagSamples, 50), lagP95Ms: percentile(lagSamples, 95), lagMaxMs: Math.max(0, ...lagSamples),
+      framesLagging: lagSamples.length,
+    } : null,
+    vad: {
+      p50MsPerFrame: percentile(frameCosts, 50),
+      p95MsPerFrame: percentile(frameCosts, 95),
+      maxMsPerFrame: Math.max(...frameCosts),
+      rtf: frameCosts.reduce((a, b) => a + b, 0) / audioMs,
+      maxProb,
+    },
+    asr: {
+      feedCalls: feedCosts.length,
+      decodeCalls,
+      feedMsP50: percentile(feedCosts, 50),
+      feedMsP95: percentile(feedCosts, 95),
+      feedMsMax: Math.max(...feedCosts),
+      totalDecodeMs: uttDecode.reduce((a, b) => a + b, 0),
+      rtfTotal: uttDecode.reduce((a, b) => a + b, 0) / totalAudioMs,
+      firstPartialLatencyP50Ms: pctOrNull(fp, 50),
+      firstPartialLatencyP95Ms: pctOrNull(fp, 95),
+      lastSpeechToFinalP50Ms: pctOrNull(lsf, 50),
+      lastSpeechToFinalP95Ms: pctOrNull(lsf, 95),
+      endpointToFinalP50Ms: pctOrNull(epf, 50),
+      endpointToFinalP95Ms: pctOrNull(epf, 95),
+    },
+    utterances,
+    vadInit: window.__BENCH__.vadInit,
+    asrInit: window.__BENCH__.asrInit,
+  };
+  window.__BENCH__ = result;
+  outEl.textContent = JSON.stringify(result, null, 2);
+  log("DONE", "ok");
+  window.__BENCH_DONE__ = true;
+}
+
+main().catch((e) => {
+  console.error(e);
+  window.__BENCH__ = { status: "error", message: String((e && e.stack) || e) };
+  window.__BENCH_DONE__ = true;
+  log("ERROR " + ((e && e.message) || e), "err");
+});
+</script>
+</body>
+</html>

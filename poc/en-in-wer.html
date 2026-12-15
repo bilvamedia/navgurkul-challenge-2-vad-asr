@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>en-IN WER — Silero VAD + streaming sherpa-onnx zipformer (WASM)</title>
+<style>
+  body { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin: 24px; background:#0f1115; color:#d7dce2; }
+  h1 { font-size: 18px; }
+  #log { white-space: pre-wrap; font-size: 12px; line-height: 1.45; }
+  .ok { color:#7ee787 } .warn { color:#f2cc60 } .err { color:#ff7b72 }
+  pre#out { background:#161b22; padding:12px; border-radius:6px; max-height:60vh; overflow:auto; }
+</style>
+</head>
+<body>
+<h1>en-IN WER — Silero VAD + streaming ASR (sherpa-onnx zipformer) on OneCore en-IN TTS clips</h1>
+<div id="log">booting…</div>
+<pre id="out"></pre>
+<script type="module">
+import { VadEngine, percentile, FRAME_MS } from "./src/vad-engine.js";
+
+/*
+ * Runs the manifest `en-in/texts.json` (28 clips: Heera + Ravi, 14 sentences)
+ * through VAD + the streaming ASR worker, unpaced, one clip at a time, each
+ * clip prefixed with 0.5 s of silence so the VAD starts from IDLE. Emits
+ * per-clip reference/hypothesis + WER, aggregated per voice and category.
+ * Fixtures are SYNTHETIC en-IN TTS (Windows OneCore voices), not human speech.
+ */
+const cfg = {
+  threshold: 0.5, minSilenceMs: 500, minSpeechMs: 250, prerollMs: 300, maxUtteranceMs: 30000,
+};
+const ORT_URL = new URL("./models/ort/ort.min.js", location.href).href;
+const ORT_WASM = new URL("./models/ort/", location.href).href;
+const SHERPA_BASE = new URL("./models/sherpa/", location.href).href;
+const SHERPA_API = new URL("./models/sherpa/sherpa-onnx-asr.js", location.href).href;
+const SHERPA_GLUE = new URL("./models/sherpa/sherpa-onnx-wasm-main-asr.js", location.href).href;
+
+const logEl = document.getElementById("log");
+const outEl = document.getElementById("out");
+const log = (s, cls = "") => { logEl.innerHTML += `\n<span class="${cls}">${s}</span>`; };
+window.__WER__ = { status: "running" };
+const now = () => performance.now();
+
+function norm(s) {
+  return s.toLowerCase().replace(/[^a-z0-9' ]+/g, " ").replace(/\s+/g, " ").trim();
+}
+function wer(ref, hyp) {
+  const r = norm(ref).split(" ").filter(Boolean);
+  const h = norm(hyp).split(" ").filter(Boolean);
+  const dp = Array.from({ length: r.length + 1 }, (_, i) => [i, ...Array(h.length).fill(0)]);
+  for (let j = 1; j <= h.length; j++) dp[0][j] = j;
+  for (let i = 1; i <= r.length; i++) {
+    for (let j = 1; j <= h.length; j++) {
+      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (r[i - 1] === h[j - 1] ? 0 : 1));
+    }
+  }
+  const errors = dp[r.length][h.length];
+  return { errors, refWords: r.length, hypWords: h.length, rate: r.length ? errors / r.length : 0 };
+}
+
+async function decodeTo16k(url) {
+  const ab = await (await fetch(url)).arrayBuffer();
+  const ctx = new AudioContext();
+  const buf = await ctx.decodeAudioData(ab.slice(0));
+  await ctx.close();
+  const frames = Math.ceil(buf.duration * 16000);
+  const off = new OfflineAudioContext(1, frames, 16000);
+  const src = off.createBufferSource();
+  src.buffer = buf;
+  src.connect(off.destination);
+  src.start();
+  const rendered = await off.startRendering();
+  return rendered.getChannelData(0);
+}
+
+function makeWorker(url, type = "classic") {
+  return new Promise((resolve) => {
+    const w = new Worker(url, { type });
+    const pending = new Map();
+    let seq = 0;
+    w.addEventListener("message", (e) => {
+      const m = e.data;
+      if (m.id !== undefined && pending.has(m.id)) {
+        const { resolve, reject } = pending.get(m.id);
+        pending.delete(m.id);
+        if (m.type === "error") reject(new Error(m.message)); else resolve(m);
+      } else if (m.type === "ready") w.dispatchEvent(new CustomEvent("ready", { detail: m }));
+      else if (m.type === "error") w.dispatchEvent(new CustomEvent("failure", { detail: m }));
+    });
+    w.__call = (msg, transfer) => new Promise((res, rej) => {
+      const id = ++seq;
+      pending.set(id, { resolve: res, reject: rej });
+      w.postMessage({ ...msg, id }, transfer || []);
+    });
+    resolve(w);
+  });
+}
+
+async function main() {
+  const manifest = await (await fetch("en-in/texts.json")).json();
+  log(`manifest clips=${manifest.length}`);
+
+  const vad = await makeWorker("./src/vad.worker.js");
+  const vadReadyP = new Promise((res) => vad.addEventListener("ready", (e) => res(e.detail)));
+  vad.__call({
+    type: "init", ortUrl: ORT_URL, wasmPaths: ORT_WASM,
+    modelUrl: new URL("./models/silero_vad.onnx", location.href).href, numThreads: 1,
+  });
+  const vadReady = await Promise.race([vadReadyP, new Promise((_, rej) => setTimeout(() => rej(new Error("VAD init timeout")), 60000))]);
+
+  const asr = await makeWorker("./src/sherpa.worker.js");
+  const asrReadyP = new Promise((res) => asr.addEventListener("ready", (e) => res(e.detail)));
+  asr.__call({ type: "init", baseUrl: SHERPA_BASE, apiUrl: SHERPA_API, glueUrl: SHERPA_GLUE, numThreads: 1 });
+  const asrReady = await Promise.race([asrReadyP, new Promise((_, rej) => setTimeout(() => rej(new Error("ASR init timeout")), 300000))]);
+  log(`VAD init ${vadReady.initMs.toFixed(0)} ms, ASR init ${asrReady.initMs.toFixed(0)} ms`, "ok");
+
+  const results = [];
+  const tAll = now();
+  for (const item of manifest) {
+    const audio16 = await decodeTo16k(item.wav);
+    // 0.5 s leading silence so the VAD starts in IDLE and has a pre-roll buffer.
+    const lead = 8000;
+    const audio = new Float32Array(lead + audio16.length);
+    audio.set(audio16, lead);
+    const nFrames = Math.floor(audio.length / 512);
+    const engine = new VadEngine(cfg);
+    const finals = [];
+    let decodeMs = 0, turnDecodeMs = 0, turns = 0, tStart = null;
+    let asrActive = false;
+    await asr.__call({ type: "reset" });
+
+    for (let i = 0; i < nFrames; i++) {
+      const frame = audio.slice(i * 512, i * 512 + 512);
+      const tFrame = i * FRAME_MS;
+      const m = await vad.__call({ type: "frame", data: frame });
+      const events = engine.pushFrame(frame, m.prob, tFrame);
+      const evStart = events.find((e) => e.type === "speech-start");
+      const evEnd = events.find((e) => e.type === "utterance-end");
+      if (evStart) {
+        asrActive = true;
+        tStart = tFrame;
+        turnDecodeMs = 0;
+        await asr.__call({ type: "reset" });
+        const firstFrame = Math.max(0, Math.round(evStart.audioTs / FRAME_MS) - (evStart.preRollFrames || 0));
+        for (let k = firstFrame; k <= i; k++) {
+          const r = await asr.__call({ type: "feed", samples: audio.slice(k * 512, k * 512 + 512) });
+          turnDecodeMs += r.ms || 0;
+        }
+      } else if (asrActive) {
+        const r = await asr.__call({ type: "feed", samples: frame });
+        turnDecodeMs += r.ms || 0;
+      }
+      if (evEnd) {
+        const rFin = await asr.__call({ type: "finish" });
+        turnDecodeMs += rFin.ms || 0;
+        decodeMs += turnDecodeMs;
+        finals.push((rFin.text || "").trim());
+        turns += 1;
+        asrActive = false;
+        await asr.__call({ type: "reset" });
+      }
+    }
+    const hyp = finals.filter(Boolean).join(" ").trim();
+    const w = wer(item.reference, hyp);
+    const rec = {
+      id: item.id, voice: item.voice, category: item.category,
+      durationSec: item.durationSec, turns,
+      reference: item.reference, hypothesis: hyp,
+      errors: w.errors, refWords: w.refWords, hypWords: w.hypWords, wer: +w.rate.toFixed(4),
+      decodeMs: Math.round(decodeMs),
+    };
+    results.push(rec);
+    log(`${item.id} turns=${turns} WER=${(w.rate * 100).toFixed(1)}% (${w.errors}/${w.refWords})  hyp: ${hyp}`, w.rate === 0 ? "ok" : w.rate < 0.25 ? "warn" : "err");
+  }
+
+  const agg = (rows) => {
+    const refWords = rows.reduce((a, r) => a + r.refWords, 0);
+    const errors = rows.reduce((a, r) => a + r.errors, 0);
+    return {
+      clips: rows.length, refWords, errors,
+      wer: refWords ? +(errors / refWords).toFixed(4) : null,
+      exactClips: rows.filter((r) => r.errors === 0).length,
+    };
+  };
+  const byVoice = {}, byCategory = {};
+  for (const v of ["Heera", "Ravi"]) byVoice[v] = agg(results.filter((r) => r.voice === v));
+  for (const c of [...new Set(results.map((r) => r.category))]) byCategory[c] = agg(results.filter((r) => r.category === c));
+
+  const result = {
+    status: "done",
+    corpus: "Windows OneCore en-IN TTS (Heera, Ravi) — synthetic, not human speech",
+    engine: "sherpa-onnx-streaming-zipformer-en-2023-06-21 (int8 encoder), WASM SIMD, 1 thread, greedy",
+    config: cfg,
+    clips: results.length,
+    wallMs: now() - tAll,
+    overall: agg(results),
+    byVoice,
+    byCategory,
+    results,
+  };
+  window.__WER__ = result;
+  outEl.textContent = JSON.stringify(result, null, 2);
+  log(`DONE overall WER=${(result.overall.wer * 100).toFixed(1)}% (${result.overall.errors}/${result.overall.refWords}) exact=${result.overall.exactClips}/${result.overall.clips}`, "ok");
+  window.__WER_DONE__ = true;
+}
+
+main().catch((e) => {
+  console.error(e);
+  window.__WER__ = { status: "error", message: String((e && e.stack) || e) };
+  window.__WER_DONE__ = true;
+  log("ERROR " + ((e && e.message) || e), "err");
+});
+</script>
+</body>
+</html>

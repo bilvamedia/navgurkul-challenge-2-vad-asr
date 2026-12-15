@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Soak harness — Silero VAD + streaming sherpa-onnx zipformer</title>
+<style>
+  body { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin: 24px; background:#0f1115; color:#d7dce2; }
+  h1 { font-size: 18px; }
+  #log { white-space: pre-wrap; font-size: 12px; line-height: 1.45; }
+  .ok { color:#7ee787 } .warn { color:#f2cc60 } .err { color:#ff7b72 }
+  pre#out { background:#161b22; padding:12px; border-radius:6px; max-height:60vh; overflow:auto; }
+</style>
+</head>
+<body>
+<h1>Long-session soak — Silero VAD + streaming ASR (sherpa-onnx zipformer)</h1>
+<div id="log">booting…</div>
+<pre id="out"></pre>
+<script type="module">
+import { VadEngine, percentile, FRAME_MS } from "./src/vad-engine.js";
+
+/*
+ * Loop one WAV fixture for `minutes` of audio-clock time (unpaced) through the
+ * VAD state machine and the streaming ASR worker, sampling memory periodically.
+ * Every loop resets the ASR stream and appends new turns, i.e. the same path a
+ * real conversation takes per utterance. Samples capture JS heap
+ * (performance.memory, needs Chrome --enable-precise-memory-info for exact
+ * values) and the sherpa WASM heap (worker `mem` message).
+ *
+ * Params: wav, minutes=30, asr=1, threshold=0.5, minSilence=500, minSpeech=250,
+ *         preroll=300, maxUtt=30000, sampleEverySec=30
+ * Results: window.__SOAK__ + window.__SOAK_DONE__ = true
+ */
+const qs = new URLSearchParams(location.search);
+const wavUrl = qs.get("wav") || "samples/f_three.wav";
+const minutes = Number(qs.get("minutes") || 30);
+const asrOn = qs.get("asr") !== "0";
+const sampleEverySec = Number(qs.get("sampleEverySec") || 30);
+const cfg = {
+  threshold: Number(qs.get("threshold") || 0.5),
+  minSilenceMs: Number(qs.get("minSilence") || 500),
+  minSpeechMs: Number(qs.get("minSpeech") || 250),
+  prerollMs: Number(qs.get("preroll") || 300),
+  maxUtteranceMs: Number(qs.get("maxUtt") || 30000),
+};
+const ORT_URL = new URL("./models/ort/ort.min.js", location.href).href;
+const ORT_WASM = new URL("./models/ort/", location.href).href;
+const SHERPA_BASE = new URL("./models/sherpa/", location.href).href;
+const SHERPA_API = new URL("./models/sherpa/sherpa-onnx-asr.js", location.href).href;
+const SHERPA_GLUE = new URL("./models/sherpa/sherpa-onnx-wasm-main-asr.js", location.href).href;
+
+const logEl = document.getElementById("log");
+const outEl = document.getElementById("out");
+const log = (s, cls = "") => { logEl.innerHTML += `\n<span class="${cls}">${s}</span>`; };
+window.__SOAK__ = { status: "running", wavUrl, minutes, asr: asrOn, config: cfg };
+
+const now = () => performance.now();
+const heap = () => (performance.memory ? performance.memory.usedJSHeapSize : null);
+
+async function decodeTo16k(url) {
+  const ab = await (await fetch(url)).arrayBuffer();
+  const ctx = new AudioContext();
+  const buf = await ctx.decodeAudioData(ab.slice(0));
+  await ctx.close();
+  const targetSr = 16000;
+  const frames = Math.ceil(buf.duration * targetSr);
+  const off = new OfflineAudioContext(1, frames, targetSr);
+  const src = off.createBufferSource();
+  src.buffer = buf;
+  src.connect(off.destination);
+  src.start();
+  const rendered = await off.startRendering();
+  return { audio: rendered.getChannelData(0), sourceSeconds: buf.duration };
+}
+
+function makeWorker(url, type = "classic") {
+  return new Promise((resolve) => {
+    const w = new Worker(url, { type });
+    const pending = new Map();
+    let seq = 0;
+    w.addEventListener("message", (e) => {
+      const m = e.data;
+      if (m.id !== undefined && pending.has(m.id)) {
+        const { resolve, reject } = pending.get(m.id);
+        pending.delete(m.id);
+        if (m.type === "error") reject(new Error(m.message)); else resolve(m);
+      } else if (m.type === "ready") w.dispatchEvent(new CustomEvent("ready", { detail: m }));
+      else if (m.type === "failure") w.dispatchEvent(new CustomEvent("failure", { detail: m }));
+    });
+    w.addEventListener("error", (ev) => {
+      const err = new Error("WORKER_CRASH: " + (ev.message || "worker error"));
+      for (const { reject } of pending.values()) reject(err);
+      pending.clear();
+    });
+    w.__call = (msg, transfer) => new Promise((res, rej) => {
+      const id = ++seq;
+      pending.set(id, { resolve: res, reject: rej });
+      w.postMessage({ ...msg, id }, transfer || []);
+    });
+    resolve(w);
+  });
+}
+
+async function main() {
+  log(`wav=${wavUrl} minutes=${minutes} asr=${asrOn} cfg=${JSON.stringify(cfg)}`);
+
+  const vad = await makeWorker("./src/vad.worker.js");
+  const vadReadyP = new Promise((res) => vad.addEventListener("ready", (e) => res(e.detail)));
+  vad.__call({
+    type: "init", ortUrl: ORT_URL, wasmPaths: ORT_WASM,
+    modelUrl: new URL("./models/silero_vad.onnx", location.href).href, numThreads: 1,
+  });
+  const vadReady = await Promise.race([
+    vadReadyP,
+    new Promise((_, rej) => setTimeout(() => rej(new Error("VAD init timeout 60s")), 60000)),
+  ]);
+  log(`VAD ready initMs=${vadReady.initMs.toFixed(0)}`, "ok");
+
+  let asr = null, asrReady = null;
+  if (asrOn) {
+    asr = await makeWorker("./src/sherpa.worker.js");
+    const asrReadyP = new Promise((res) => asr.addEventListener("ready", (e) => res(e.detail)));
+    asr.__call({ type: "init", baseUrl: SHERPA_BASE, apiUrl: SHERPA_API, glueUrl: SHERPA_GLUE, numThreads: 1 });
+    asrReady = await Promise.race([
+      asrReadyP,
+      new Promise((_, rej) => setTimeout(() => rej(new Error("ASR init timeout 300s")), 300000)),
+    ]);
+    log(`ASR ready initMs=${asrReady.initMs.toFixed(0)} wasmMem=${asrReady.wasmMemoryBytes}`, "ok");
+  }
+
+  const { audio, sourceSeconds } = await decodeTo16k(wavUrl);
+  const nFrames = Math.floor(audio.length / 512);
+  const fixtureMs = nFrames * FRAME_MS;
+  const targetFrames = Math.round((minutes * 60 * 1000) / FRAME_MS);
+  log(`fixture ${sourceSeconds.toFixed(2)}s (${nFrames} frames), target ${minutes} min audio (${targetFrames} frames)`);
+
+  let engine = new VadEngine(cfg);
+  const samples = [];
+  const errors = [];
+  let turns = 0, matchedTurns = 0, discarded = 0, maxUttCuts = 0;
+  let vadMsTotal = 0, asrDecodeMsTotal = 0, uttAudioMsTotal = 0;
+  let lastText = "";
+  let asrActive = false, cur = null;
+  let feedCalls = 0;
+
+  const sample = async (reason) => {
+    let wasmMem = null;
+    if (asr) { try { wasmMem = (await asr.__call({ type: "mem" })).wasmMemoryBytes; } catch (e) { errors.push({ at: coveredFrames * FRAME_MS, stage: "mem", msg: String(e.message) }); } }
+    samples.push({
+      atAudioMin: +(coveredFrames * FRAME_MS / 60000).toFixed(2),
+      atWallMin: +((now() - t0) / 60000).toFixed(2),
+      jsHeapMB: heap() != null ? +(heap() / 1048576).toFixed(2) : null,
+      wasmMemMB: wasmMem != null ? +(wasmMem / 1048576).toFixed(2) : null,
+      turns, discarded, errors: errors.length, reason,
+    });
+  };
+
+  let coveredFrames = 0;
+  const t0 = now();
+  let nextSampleFrame = Math.round((sampleEverySec * 1000) / FRAME_MS);
+  let maxProb = 0;
+
+  outer:
+  while (coveredFrames < targetFrames) {
+    for (let i = 0; i < nFrames && coveredFrames < targetFrames; i++, coveredFrames++) {
+      const frame = audio.slice(i * 512, i * 512 + 512);
+      const tFrame = coveredFrames * FRAME_MS;
+      let m;
+      try {
+        m = await vad.__call({ type: "frame", data: frame });
+      } catch (e) {
+        errors.push({ at: tFrame, stage: "vad", msg: String(e.message) });
+        break outer;
+      }
+      vadMsTotal += m.ms;
+      if (m.prob > maxProb) maxProb = m.prob;
+
+      const events = engine.pushFrame(frame, m.prob, tFrame);
+      const evStart = events.find((e) => e.type === "speech-start");
+      const evEnd = events.find((e) => e.type === "utterance-end");
+      const evDisc = events.find((e) => e.type === "utterance-discarded");
+
+      if (evStart && asrOn) {
+        asrActive = true;
+        cur = { decodeMs: 0, frames: 0, error: null, startTs: evStart.audioTs };
+        try { await asr.__call({ type: "reset" }); } catch (e) {
+          errors.push({ at: tFrame, stage: "reset", msg: String(e.message) });
+          cur.error = String(e.message);
+        }
+        const firstFrame = Math.max(0, Math.round(evStart.audioTs / FRAME_MS) - (evStart.preRollFrames || 0));
+        // Only pre-roll frames that belong to the current loop pass (clamp to 0).
+        for (let k = Math.max(firstFrame, i - 64); k <= i; k++) {
+          try {
+            const r = await asr.__call({ type: "feed", samples: audio.slice(k * 512, k * 512 + 512) });
+            feedCalls += 1;
+            cur.decodeMs += r.ms || 0;
+            cur.frames += 1;
+            if (r.text) lastText = r.text;
+          } catch (e) {
+            errors.push({ at: tFrame, stage: "feed", msg: String(e.message) });
+            cur.error = String(e.message);
+            break;
+          }
+        }
+      } else if (evStart) {
+        lastText = "";
+      } else if (asrActive && asrOn) {
+        try {
+          const r = await asr.__call({ type: "feed", samples: frame });
+          feedCalls += 1;
+          cur.decodeMs += r.ms || 0;
+          cur.frames += 1;
+          if (r.text) lastText = r.text;
+        } catch (e) {
+          errors.push({ at: tFrame, stage: "feed", msg: String(e.message) });
+          cur.error = String(e.message);
+        }
+      }
+
+      if (evDisc) discarded += 1;
+      if (evEnd) {
+        if (evEnd.reason === "max-duration") maxUttCuts += 1;
+        if (asrOn && cur) {
+          try {
+            const r = await asr.__call({ type: "finish" });
+            cur.decodeMs += r.ms || 0;
+            if (r.text) lastText = r.text;
+            await asr.__call({ type: "reset" });
+          } catch (e) {
+            errors.push({ at: tFrame, stage: "finish", msg: String(e.message) });
+            cur.error = String(e.message);
+          }
+          asrDecodeMsTotal += cur.decodeMs;
+          uttAudioMsTotal += evEnd.durationMs;
+          if (!cur.error && lastText) matchedTurns += 1;
+        }
+        turns += 1;
+        lastText = "";
+        asrActive = false;
+        cur = null;
+      }
+
+      if (coveredFrames >= nextSampleFrame) {
+        nextSampleFrame += Math.round((sampleEverySec * 1000) / FRAME_MS);
+        await sample("periodic");
+      }
+    }
+  }
+  await sample("final");
+
+  const wallMs = now() - t0;
+  const audioMs = coveredFrames * FRAME_MS;
+  // Warm-up baseline: sample at ~2 minutes of audio (after allocator settles,
+  // before long-run growth dominates).
+  const base = samples.find((s) => s.atAudioMin >= 2) || samples[0];
+  const last = samples[samples.length - 1];
+  const peak = {
+    jsHeapMB: Math.max(...samples.map((s) => s.jsHeapMB ?? -1)),
+    wasmMemMB: Math.max(...samples.map((s) => s.wasmMemMB ?? -1)),
+  };
+  const result = {
+    status: "done",
+    wavUrl,
+    engine: asrOn ? "sherpa-onnx-streaming-zipformer-en-2023-06-21 (int8 encoder)" : "vad-only",
+    mode: "unpaced (accelerated): audio is fed frame-by-frame as fast as VAD+ASR accept it; audio-clock and wall-clock minutes differ",
+    requestedAudioMinutes: minutes,
+    audioMinutes: +(audioMs / 60000).toFixed(2),
+    wallMs,
+    speedup: +(audioMs / wallMs).toFixed(2),
+    frames: coveredFrames,
+    config: cfg,
+    fixtureSeconds: sourceSeconds,
+    loops: Math.ceil(coveredFrames / nFrames),
+    turns,
+    turnsWithTranscript: matchedTurns,
+    discarded,
+    maxUtteranceCuts: maxUttCuts,
+    errors,
+    errorCount: errors.length,
+    vad: {
+      avgMsPerFrame: vadMsTotal / coveredFrames,
+      rtf: vadMsTotal / audioMs,
+      maxProb,
+    },
+    asr: asrOn ? {
+      feedCalls,
+      decodeMsTotal: asrDecodeMsTotal,
+      decodeRtf: uttAudioMsTotal ? asrDecodeMsTotal / uttAudioMsTotal : null,
+      initMs: asrReady.initMs,
+      wasmMemInitMB: asrReady.wasmMemoryBytes != null ? +(asrReady.wasmMemoryBytes / 1048576).toFixed(2) : null,
+    } : null,
+    memory: {
+      baseline: base,
+      last,
+      peak,
+      jsHeapGrowthMB: (base.jsHeapMB != null && last.jsHeapMB != null) ? +(last.jsHeapMB - base.jsHeapMB).toFixed(2) : null,
+      wasmMemGrowthMB: (base.wasmMemMB != null && last.wasmMemMB != null) ? +(last.wasmMemMB - base.wasmMemMB).toFixed(2) : null,
+      gateJSHeapGrowthMB: 20,
+      gatePass: (base.jsHeapMB != null && last.jsHeapMB != null) ? (last.jsHeapMB - base.jsHeapMB) < 20 : null,
+    },
+    samples,
+  };
+  window.__SOAK__ = result;
+  outEl.textContent = JSON.stringify(result, null, 2);
+  log(`DONE audioMin=${result.audioMinutes} wallMin=${(wallMs / 60000).toFixed(1)} turns=${turns} errors=${errors.length} ` +
+      `heap ${base.jsHeapMB}→${last.jsHeapMB} MB wasm ${base.wasmMemMB}→${last.wasmMemMB} MB`, "ok");
+  window.__SOAK_DONE__ = true;
+}
+
+main().catch((e) => {
+  console.error(e);
+  window.__SOAK__ = { status: "error", message: String((e && e.stack) || e) };
+  window.__SOAK_DONE__ = true;
+  log("ERROR " + ((e && e.message) || e), "err");
+});
+</script>
+</body>
+</html>

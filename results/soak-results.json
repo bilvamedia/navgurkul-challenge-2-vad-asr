@@ -1,0 +1,670 @@
+{
+  "status": "done",
+  "wavUrl": "samples/f_three.wav",
+  "engine": "sherpa-onnx-streaming-zipformer-en-2023-06-21 (int8 encoder)",
+  "mode": "unpaced (accelerated): audio is fed frame-by-frame as fast as VAD+ASR accept it; audio-clock and wall-clock minutes differ",
+  "requestedAudioMinutes": 30,
+  "audioMinutes": 30,
+  "wallMs": 865824.599999994,
+  "speedup": 2.08,
+  "frames": 56250,
+  "config": {
+    "threshold": 0.5,
+    "minSilenceMs": 500,
+    "minSpeechMs": 250,
+    "prerollMs": 300,
+    "maxUtteranceMs": 30000
+  },
+  "fixtureSeconds": 13.45,
+  "loops": 134,
+  "turns": 402,
+  "turnsWithTranscript": 402,
+  "discarded": 0,
+  "maxUtteranceCuts": 0,
+  "errors": [],
+  "errorCount": 0,
+  "vad": {
+    "avgMsPerFrame": 1.3214613332038456,
+    "rtf": 0.041295666662620176,
+    "maxProb": 0.9999943375587463
+  },
+  "asr": {
+    "feedCalls": 42643,
+    "decodeMsTotal": 753367.7000034153,
+    "decodeRtf": 0.5048515134155368,
+    "initMs": 6987.100000023842,
+    "wasmMemInitMB": 512
+  },
+  "memory": {
+    "baseline": {
+      "atAudioMin": 2,
+      "atWallMin": 1.04,
+      "jsHeapMB": 3.65,
+      "wasmMemMB": 512,
+      "turns": 27,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    "last": {
+      "atAudioMin": 30,
+      "atWallMin": 14.43,
+      "jsHeapMB": 4.28,
+      "wasmMemMB": 512,
+      "turns": 402,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "final"
+    },
+    "peak": {
+      "jsHeapMB": 5.99,
+      "wasmMemMB": 512
+    },
+    "jsHeapGrowthMB": 0.63,
+    "wasmMemGrowthMB": 0,
+    "gateJSHeapGrowthMB": 20,
+    "gatePass": true
+  },
+  "samples": [
+    {
+      "atAudioMin": 0.5,
+      "atWallMin": 0.27,
+      "jsHeapMB": 3.66,
+      "wasmMemMB": 512,
+      "turns": 6,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 1,
+      "atWallMin": 0.5,
+      "jsHeapMB": 2.36,
+      "wasmMemMB": 512,
+      "turns": 13,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 1.5,
+      "atWallMin": 0.74,
+      "jsHeapMB": 3.27,
+      "wasmMemMB": 512,
+      "turns": 20,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 2,
+      "atWallMin": 1.04,
+      "jsHeapMB": 3.65,
+      "wasmMemMB": 512,
+      "turns": 27,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 2.5,
+      "atWallMin": 1.31,
+      "jsHeapMB": 4.19,
+      "wasmMemMB": 512,
+      "turns": 33,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 3,
+      "atWallMin": 1.6,
+      "jsHeapMB": 4.16,
+      "wasmMemMB": 512,
+      "turns": 40,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 3.5,
+      "atWallMin": 1.88,
+      "jsHeapMB": 2.71,
+      "wasmMemMB": 512,
+      "turns": 47,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 4,
+      "atWallMin": 2.18,
+      "jsHeapMB": 2.57,
+      "wasmMemMB": 512,
+      "turns": 53,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 4.5,
+      "atWallMin": 2.42,
+      "jsHeapMB": 3.42,
+      "wasmMemMB": 512,
+      "turns": 60,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 5,
+      "atWallMin": 2.69,
+      "jsHeapMB": 3.4,
+      "wasmMemMB": 512,
+      "turns": 67,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 5.5,
+      "atWallMin": 2.96,
+      "jsHeapMB": 3.93,
+      "wasmMemMB": 512,
+      "turns": 74,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 6,
+      "atWallMin": 3.3,
+      "jsHeapMB": 2.16,
+      "wasmMemMB": 512,
+      "turns": 80,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 6.5,
+      "atWallMin": 3.65,
+      "jsHeapMB": 4.17,
+      "wasmMemMB": 512,
+      "turns": 87,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 7,
+      "atWallMin": 3.89,
+      "jsHeapMB": 4.85,
+      "wasmMemMB": 512,
+      "turns": 94,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 7.5,
+      "atWallMin": 4.19,
+      "jsHeapMB": 5.15,
+      "wasmMemMB": 512,
+      "turns": 100,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 8,
+      "atWallMin": 4.46,
+      "jsHeapMB": 3.54,
+      "wasmMemMB": 512,
+      "turns": 107,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 8.5,
+      "atWallMin": 4.69,
+      "jsHeapMB": 1.92,
+      "wasmMemMB": 512,
+      "turns": 114,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 9,
+      "atWallMin": 4.93,
+      "jsHeapMB": 3.94,
+      "wasmMemMB": 512,
+      "turns": 120,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 9.51,
+      "atWallMin": 5.23,
+      "jsHeapMB": 4.77,
+      "wasmMemMB": 512,
+      "turns": 127,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 10.01,
+      "atWallMin": 5.48,
+      "jsHeapMB": 5.08,
+      "wasmMemMB": 512,
+      "turns": 134,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 10.51,
+      "atWallMin": 5.76,
+      "jsHeapMB": 5.35,
+      "wasmMemMB": 512,
+      "turns": 140,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 11.01,
+      "atWallMin": 5.99,
+      "jsHeapMB": 5.79,
+      "wasmMemMB": 512,
+      "turns": 147,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 11.51,
+      "atWallMin": 6.26,
+      "jsHeapMB": 3.52,
+      "wasmMemMB": 512,
+      "turns": 154,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 12.01,
+      "atWallMin": 6.55,
+      "jsHeapMB": 4.41,
+      "wasmMemMB": 512,
+      "turns": 161,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 12.51,
+      "atWallMin": 6.83,
+      "jsHeapMB": 4.24,
+      "wasmMemMB": 512,
+      "turns": 167,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 13.01,
+      "atWallMin": 7.09,
+      "jsHeapMB": 4.8,
+      "wasmMemMB": 512,
+      "turns": 174,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 13.51,
+      "atWallMin": 7.33,
+      "jsHeapMB": 5.26,
+      "wasmMemMB": 512,
+      "turns": 181,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 14.01,
+      "atWallMin": 7.56,
+      "jsHeapMB": 2.29,
+      "wasmMemMB": 512,
+      "turns": 187,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 14.51,
+      "atWallMin": 7.77,
+      "jsHeapMB": 2.38,
+      "wasmMemMB": 512,
+      "turns": 194,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 15.01,
+      "atWallMin": 8.03,
+      "jsHeapMB": 3.28,
+      "wasmMemMB": 512,
+      "turns": 201,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 15.51,
+      "atWallMin": 8.27,
+      "jsHeapMB": 3.08,
+      "wasmMemMB": 512,
+      "turns": 207,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 16.01,
+      "atWallMin": 8.51,
+      "jsHeapMB": 3.49,
+      "wasmMemMB": 512,
+      "turns": 214,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 16.51,
+      "atWallMin": 8.76,
+      "jsHeapMB": 2.01,
+      "wasmMemMB": 512,
+      "turns": 221,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 17.01,
+      "atWallMin": 8.99,
+      "jsHeapMB": 4.12,
+      "wasmMemMB": 512,
+      "turns": 228,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 17.51,
+      "atWallMin": 9.2,
+      "jsHeapMB": 4.66,
+      "wasmMemMB": 512,
+      "turns": 234,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 18.01,
+      "atWallMin": 9.41,
+      "jsHeapMB": 5.08,
+      "wasmMemMB": 512,
+      "turns": 241,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 18.51,
+      "atWallMin": 9.63,
+      "jsHeapMB": 5.4,
+      "wasmMemMB": 512,
+      "turns": 248,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 19.01,
+      "atWallMin": 9.84,
+      "jsHeapMB": 5.99,
+      "wasmMemMB": 512,
+      "turns": 254,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 19.51,
+      "atWallMin": 10.03,
+      "jsHeapMB": 3.77,
+      "wasmMemMB": 512,
+      "turns": 261,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 20.01,
+      "atWallMin": 10.24,
+      "jsHeapMB": 4.52,
+      "wasmMemMB": 512,
+      "turns": 268,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 20.51,
+      "atWallMin": 10.45,
+      "jsHeapMB": 4.84,
+      "wasmMemMB": 512,
+      "turns": 275,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 21.01,
+      "atWallMin": 10.66,
+      "jsHeapMB": 4.8,
+      "wasmMemMB": 512,
+      "turns": 281,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 21.51,
+      "atWallMin": 10.86,
+      "jsHeapMB": 5.24,
+      "wasmMemMB": 512,
+      "turns": 288,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 22.01,
+      "atWallMin": 11.07,
+      "jsHeapMB": 2.15,
+      "wasmMemMB": 512,
+      "turns": 295,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 22.51,
+      "atWallMin": 11.29,
+      "jsHeapMB": 2.28,
+      "wasmMemMB": 512,
+      "turns": 301,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 23.01,
+      "atWallMin": 11.5,
+      "jsHeapMB": 2.59,
+      "wasmMemMB": 512,
+      "turns": 308,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 23.51,
+      "atWallMin": 11.71,
+      "jsHeapMB": 3.5,
+      "wasmMemMB": 512,
+      "turns": 315,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 24.01,
+      "atWallMin": 11.93,
+      "jsHeapMB": 3.29,
+      "wasmMemMB": 512,
+      "turns": 321,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 24.51,
+      "atWallMin": 12.15,
+      "jsHeapMB": 3.71,
+      "wasmMemMB": 512,
+      "turns": 328,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 25.01,
+      "atWallMin": 12.37,
+      "jsHeapMB": 2.93,
+      "wasmMemMB": 512,
+      "turns": 335,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 25.51,
+      "atWallMin": 12.57,
+      "jsHeapMB": 3.09,
+      "wasmMemMB": 512,
+      "turns": 341,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 26.01,
+      "atWallMin": 12.77,
+      "jsHeapMB": 3.5,
+      "wasmMemMB": 512,
+      "turns": 348,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 26.51,
+      "atWallMin": 12.98,
+      "jsHeapMB": 3.91,
+      "wasmMemMB": 512,
+      "turns": 355,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 27.01,
+      "atWallMin": 13.19,
+      "jsHeapMB": 4.28,
+      "wasmMemMB": 512,
+      "turns": 362,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 27.51,
+      "atWallMin": 13.4,
+      "jsHeapMB": 4.58,
+      "wasmMemMB": 512,
+      "turns": 368,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 28.01,
+      "atWallMin": 13.6,
+      "jsHeapMB": 2.9,
+      "wasmMemMB": 512,
+      "turns": 375,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 28.52,
+      "atWallMin": 13.81,
+      "jsHeapMB": 3.66,
+      "wasmMemMB": 512,
+      "turns": 382,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 29.02,
+      "atWallMin": 14.02,
+      "jsHeapMB": 3.49,
+      "wasmMemMB": 512,
+      "turns": 388,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 29.52,
+      "atWallMin": 14.23,
+      "jsHeapMB": 4,
+      "wasmMemMB": 512,
+      "turns": 395,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "periodic"
+    },
+    {
+      "atAudioMin": 30,
+      "atWallMin": 14.43,
+      "jsHeapMB": 4.28,
+      "wasmMemMB": 512,
+      "turns": 402,
+      "discarded": 0,
+      "errors": 0,
+      "reason": "final"
+    }
+  ]
+}

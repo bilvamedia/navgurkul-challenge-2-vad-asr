@@ -1,0 +1,256 @@
+{
+  "ranAt": "2026-12-14T19:36:43.690Z",
+  "environment": {
+    "browser": "Chrome/159.0.8154.58",
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "win32",
+    "node": "v22.16.0",
+    "baseUrl": "http://127.0.0.1:8765/challenge-2-vad-asr/poc",
+    "chromeFlags": [
+      "--headless=new",
+      "--enable-precise-memory-info",
+      "--use-fake-device-for-media-stream",
+      "--use-fake-ui-for-media-stream",
+      "--autoplay-policy=no-user-gesture-required"
+    ],
+    "fixture": "samples/f_three.wav",
+    "baselineTexts": [
+      "HELLO CAN YOU HEAR ME",
+      "I NEED TO RESCHEDULE MY APPOINTMENT TO THURSDAY AFTERNOON",
+      "MY PHONE NUMBER IS NINE EIGHT SEVEN SIX FIVE EXTENSION TWO FOUR"
+    ]
+  },
+  "faultScenarios": {
+    "modelload": {
+      "fault": "modelload",
+      "checks": {
+        "injectedTwice": true,
+        "attempt1Logged": true,
+        "attempt2Logged": true,
+        "attempt3Succeeded": true,
+        "textsExact": true,
+        "errHidden": true
+      },
+      "pass": true,
+      "texts": [
+        "HELLO CAN YOU HEAR ME",
+        "I NEED TO RESCHEDULE MY APPOINTMENT TO THURSDAY AFTERNOON",
+        "MY PHONE NUMBER IS NINE EIGHT SEVEN SIX FIVE EXTENSION TWO FOUR"
+      ],
+      "maxUtt": "30",
+      "logs": [
+        "warning: [fault] injected: modelload",
+        "warning: [asr] init attempt 1/3 failed: FAULT injected: ASR init failure",
+        "warning: [fault] injected: modelload",
+        "warning: [asr] init attempt 2/3 failed: FAULT injected: ASR init failure",
+        "info: [asr] init succeeded on attempt 3"
+      ],
+      "elapsedMs": 17364
+    },
+    "oom": {
+      "fault": "oom",
+      "checks": {
+        "faultInjected": true,
+        "recoveryLogged": true,
+        "failureLogged": true,
+        "bannerShown": true,
+        "firstRunTurnHasErrorMarker": true,
+        "textsAfterRecoveryExact": true,
+        "errHiddenAfter": true,
+        "oomHalvedMaxUtt": true
+      },
+      "pass": true,
+      "recoveryMs": 4117,
+      "bannerText": "[OOM] ASR worker reset — restarting (max utterance halved)…",
+      "textsAfterRecovery": [
+        "HELLO CAN YOU HEAR ME",
+        "I NEED TO RESCHEDULE MY APPOINTMENT TO THURSDAY AFTERNOON",
+        "MY PHONE NUMBER IS NINE EIGHT SEVEN SIX FIVE EXTENSION TWO FOUR"
+      ],
+      "firstRunTexts": [
+        "(no transcript)",
+        "(no transcript)",
+        "HELLO CAN YOU HEAR ME (ASR finished with error)"
+      ],
+      "maxUtt": "15",
+      "logs": [
+        "warning: [fault] injected: oom",
+        "warning: [asr] recovery (OOM): FAULT injected: out of bounds",
+        "info: [asr] recovered"
+      ],
+      "elapsedMs": 19636
+    },
+    "timeout": {
+      "fault": "timeout",
+      "checks": {
+        "faultInjected": true,
+        "recoveryLogged": true,
+        "failureLogged": true,
+        "bannerShown": true,
+        "firstRunTurnHasErrorMarker": true,
+        "textsAfterRecoveryExact": true,
+        "errHiddenAfter": true,
+        "oomHalvedMaxUtt": true
+      },
+      "pass": true,
+      "recoveryMs": 7146,
+      "bannerText": "[TIMEOUT] ASR worker reset — restarting…",
+      "textsAfterRecovery": [
+        "HELLO CAN YOU HEAR ME",
+        "I NEED TO RESCHEDULE MY APPOINTMENT TO THURSDAY AFTERNOON",
+        "MY PHONE NUMBER IS NINE EIGHT SEVEN SIX FIVE EXTENSION TWO FOUR"
+      ],
+      "firstRunTexts": [
+        "(no transcript)",
+        "(no transcript)",
+        "HELLO CAN YOU HEAR ME (ASR finished with error)"
+      ],
+      "maxUtt": "30",
+      "logs": [
+        "warning: [fault] injected: timeout",
+        "warning: [asr] recovery (TIMEOUT): ASR finish (fault) timed out after 1500 ms",
+        "info: [asr] recovered"
+      ],
+      "elapsedMs": 23446
+    },
+    "crash": {
+      "fault": "crash",
+      "checks": {
+        "faultInjected": true,
+        "recoveryLogged": true,
+        "failureLogged": true,
+        "bannerShown": true,
+        "firstRunTurnHasErrorMarker": true,
+        "textsAfterRecoveryExact": true,
+        "errHiddenAfter": true,
+        "oomHalvedMaxUtt": true
+      },
+      "pass": true,
+      "recoveryMs": 4986,
+      "bannerText": "[WORKER_CRASH] ASR worker reset — restarting…",
+      "textsAfterRecovery": [
+        "HELLO CAN YOU HEAR ME",
+        "I NEED TO RESCHEDULE MY APPOINTMENT TO THURSDAY AFTERNOON",
+        "MY PHONE NUMBER IS NINE EIGHT SEVEN SIX FIVE EXTENSION TWO FOUR"
+      ],
+      "firstRunTexts": [
+        "(no transcript)",
+        "(no transcript)",
+        "HELLO CAN YOU HEAR ME (ASR finished with error)"
+      ],
+      "maxUtt": "30",
+      "logs": [
+        "warning: [fault] injected: crash",
+        "warning: [asr] recovery (WORKER_CRASH): WORKER_CRASH: FAULT injected: worker crash",
+        "info: [asr] recovered"
+      ],
+      "elapsedMs": 23150
+    }
+  },
+  "browserLimits": {
+    "checks": {
+      "micStarted": true,
+      "visibilityPaused": true,
+      "visibilityResumed": true,
+      "deviceChangeReset": true,
+      "trackEndedReset": true
+    },
+    "snapshots": {
+      "started1": {
+        "state": "IDLE",
+        "errHidden": true,
+        "btnStartDisabled": true,
+        "btnStopDisabled": false
+      },
+      "hidden": {
+        "state": "PAUSED",
+        "errText": "[VISIBILITY] Tab hidden — capture paused. Switch back to resume.",
+        "errHidden": false
+      },
+      "resumed": {
+        "state": "IDLE",
+        "errHidden": true
+      },
+      "deviceChange": {
+        "state": "IDLE",
+        "errText": "[DEVICE_CHANGE] Audio device changed — capture reset. Press Start microphone to resume."
+      },
+      "trackEnded": {
+        "state": "IDLE",
+        "errText": "[AUDIO_CAPTURE] Microphone track ended (device removed or permission revoked). Press Start microphone to retry."
+      }
+    },
+    "logs": [
+      "info: [mic] started at 16000 Hz",
+      "info: [mic] started at 16000 Hz",
+      "info: [session] devicechange — hard reset",
+      "info: [mic] started at 16000 Hz"
+    ],
+    "elapsedMs": 4939,
+    "pass": true
+  },
+  "processMemory": {
+    "method": "PowerShell Win32_Process (WorkingSetSize) filtered by this run's --user-data-dir token",
+    "processCount": 10,
+    "totalRssMB": 2577.3,
+    "rendererRssMB": 2130.6,
+    "processes": [
+      {
+        "pid": 55520,
+        "type": "browser",
+        "workingSetMB": 156.3
+      },
+      {
+        "pid": 56656,
+        "type": "crashpad-handler",
+        "workingSetMB": 10
+      },
+      {
+        "pid": 12496,
+        "type": "gpu-process",
+        "workingSetMB": 132
+      },
+      {
+        "pid": 33268,
+        "type": "utility",
+        "workingSetMB": 39.7
+      },
+      {
+        "pid": 59712,
+        "type": "utility",
+        "workingSetMB": 17.6
+      },
+      {
+        "pid": 56948,
+        "type": "renderer",
+        "workingSetMB": 64.5
+      },
+      {
+        "pid": 60860,
+        "type": "renderer",
+        "workingSetMB": 2036.9
+      },
+      {
+        "pid": 55592,
+        "type": "utility",
+        "workingSetMB": 65.4
+      },
+      {
+        "pid": 47056,
+        "type": "utility",
+        "workingSetMB": 25.7
+      },
+      {
+        "pid": 35464,
+        "type": "renderer",
+        "workingSetMB": 29.2
+      }
+    ],
+    "pageJSHeap": {
+      "usedJSHeapMB": 4.71,
+      "totalJSHeapMB": 6.04
+    },
+    "note": "Browser instance has both PoC engines loaded (Silero VAD + streaming sherpa-onnx zipformer, 512 MB WASM heap reserved); capture stopped, ASR worker resident. Headless Chrome, no other tabs."
+  },
+  "allPass": true
+}

@@ -1,0 +1,154 @@
+{
+  "environment": {
+    "browser": "Chrome 159.0.0.0 (Playwright headless)",
+    "os": "Windows 10 x64 (10.0.26300)",
+    "cpu_cores": 12,
+    "device_memory_gb": 16,
+    "gpu": "Intel UHD Graphics (ANGLE/D3D11, integrated)",
+    "crossOriginIsolated": false,
+    "ort_wasm_threads": 1,
+    "measured_at": "2026-12-14T09:23Z",
+    "note": "Machine was shared during the session (other browser tabs, background tasks); repeated unpaced runs on the same fixture varied 0.14-0.54 RTF. Treat RTF figures as a range, not a single point."
+  },
+  "engines": {
+    "vad": "Silero VAD v5 ONNX (2,204,103 bytes), onnxruntime-web 1.22.0 WASM, 1 thread, in a classic Web Worker",
+    "asr": "sherpa-onnx v1.13.7 WASM SIMD bundle (sherpa-onnx-wasm-simd-v1.13.7-en-asr-zipformer), model sherpa-onnx-streaming-zipformer-en-2023-06-21 (int8 encoder), greedy_search, numThreads=1, classic Web Worker",
+    "assets": {
+      "sherpa-onnx-wasm-main-asr.wasm": "13 MB",
+      "sherpa-onnx-wasm-main-asr.data": "190,951,044 bytes (~183 MB MiB; MEMFS image with int8 encoder ~179 MB, decoder ~2 MB, joiner ~1 MB, tokens.txt ~5 KB)",
+      "total_download": "~196 MB (one-time, then browser HTTP cache)"
+    }
+  },
+  "config": {"threshold": 0.5, "negThreshold": 0.35, "confirmFrames": 2, "minSilenceMs": 500, "minSpeechMs": 250, "prerollMs": 300, "maxUtteranceMs": 30000},
+  "method": {
+    "harness": "poc/bench-stream.html",
+    "pacing": "paced=true sleeps until the wall clock reaches frame_index*32 ms (real-time audio feed); paced=0 feeds frames as fast as possible and only compute RTF is meaningful (latency fields are nulled).",
+    "preRoll": "On speech-start the harness feeds pre-roll + confirmation frames (ev.audioTs - preRollFrames .. current) to the streaming decoder before feeding live frames one at a time.",
+    "latencies": {
+      "firstPartialLatencyMs": "first non-empty partial: wall(partial) - wall(utterance first voiced frame)",
+      "lastSpeechToFinalMs": "wall(final transcript) - wall(end of last voiced frame); includes the 500 ms endpointing silence",
+      "endpointToFinalMs": "wall(final transcript) - wall(utterance-end event)"
+    }
+  },
+  "runs": [
+    {
+      "id": "S1-f_three-paced",
+      "fixture": "samples/f_three.wav (13.45 s, 3 utterances)",
+      "paced": true,
+      "vad_init_ms": {"initMs": 291.9, "warmMs": 3.1},
+      "asr_init_ms": {"initMs": 2432.4, "glueAndDataMs": 689.9, "recognizerMs": 1735.8},
+      "pacing": {"lagP50Ms": 0.7, "lagP95Ms": 46.3, "lagMaxMs": 80.5, "framesLagging": 302, "frames": 420},
+      "vad": {"p50MsPerFrame": 1.0, "p95MsPerFrame": 1.8, "maxMsPerFrame": 2.9, "rtf": 0.0332, "maxProb": 0.99999},
+      "asr": {"feedCalls": 352, "decodeCalls": 34, "feedMsP50": 0.2, "feedMsP95": 69.1, "feedMsMax": 110.4, "totalDecodeMs": 2507.8, "rtfTotal": 0.2246,
+              "firstPartialLatencyP50Ms": 613.7, "firstPartialLatencyP95Ms": 835.0,
+              "lastSpeechToFinalP50Ms": 514.7, "lastSpeechToFinalP95Ms": 543.8,
+              "endpointToFinalP50Ms": 2.7, "endpointToFinalP95Ms": 31.8},
+      "utterances": [
+        {"audioMs": 2368, "speechMs": 1248, "trailingSilenceMs": 512, "partials": 3, "decodeMs": 500.7, "rtf": 0.211, "firstPartialMs": 835.0, "lastSpeechToFinalMs": 543.8, "endpointToFinalMs": 31.8, "text": "HELLO CAN YOU HEAR ME", "errors": 0},
+        {"audioMs": 3936, "speechMs": 3168, "trailingSilenceMs": 512, "partials": 11, "decodeMs": 890.3, "rtf": 0.226, "firstPartialMs": 387.6, "lastSpeechToFinalMs": 513.5, "endpointToFinalMs": 1.5, "text": "I NEED TO RESCHEDULE MY APPOINTMENT TO THURSDAY AFTERNOON", "errors": 0},
+        {"audioMs": 4864, "speechMs": 3744, "trailingSilenceMs": 512, "partials": 12, "decodeMs": 1116.8, "rtf": 0.230, "firstPartialMs": 613.7, "lastSpeechToFinalMs": 514.7, "endpointToFinalMs": 2.7, "text": "MY PHONE NUMBER IS NINE EIGHT SEVEN SIX FIVE EXTENSION TWO FOUR", "errors": 0}
+      ],
+      "notes": "3/3 transcripts match reference; '98765' spoken as digits and transcribed as words (no ITN)."
+    },
+    {
+      "id": "S2-b_multi-paced",
+      "fixture": "samples/b_multi.wav (11.45 s, 3 utterances)",
+      "paced": true,
+      "vad_init_ms": {"initMs": 265.6, "warmMs": 1.6},
+      "asr_init_ms": {"initMs": 2357.0, "glueAndDataMs": 800.5, "recognizerMs": 1531.7},
+      "pacing": {"lagP50Ms": 0.6, "lagP95Ms": 39.7, "lagMaxMs": 129.2, "framesLagging": 245, "frames": 357},
+      "vad": {"p50MsPerFrame": 1.0, "p95MsPerFrame": 1.8, "maxMsPerFrame": 3.5, "rtf": 0.0313, "maxProb": 0.99999},
+      "asr": {"feedCalls": 347, "decodeCalls": 34, "feedMsP50": 0.2, "feedMsP95": 50.5, "feedMsMax": 157.3, "totalDecodeMs": 2162.1, "rtfTotal": 0.1964,
+              "firstPartialLatencyP50Ms": 496.1, "firstPartialLatencyP95Ms": 672.2,
+              "lastSpeechToFinalP50Ms": 516.6, "lastSpeechToFinalP95Ms": 540.7,
+              "endpointToFinalP50Ms": 4.6, "endpointToFinalP95Ms": 28.7},
+      "utterances": [
+        {"audioMs": 2240, "speechMs": 1248, "partials": 4, "decodeMs": 430.1, "rtf": 0.192, "firstPartialMs": 672.2, "lastSpeechToFinalMs": 514.1, "endpointToFinalMs": 2.1, "text": "HELLO CAN YOU HEAR ME", "errors": 0},
+        {"audioMs": 3904, "speechMs": 3136, "partials": 10, "decodeMs": 917.4, "rtf": 0.235, "firstPartialMs": 496.1, "lastSpeechToFinalMs": 516.6, "endpointToFinalMs": 4.6, "text": "I NEED TO RESCHEDULE MY APPOINTMENT TO THURSDAY AFTERNOON", "errors": 0},
+        {"audioMs": 4864, "speechMs": 3744, "partials": 11, "decodeMs": 814.6, "rtf": 0.167, "firstPartialMs": 470.9, "lastSpeechToFinalMs": 540.7, "endpointToFinalMs": 28.7, "text": "MY PHONE NUMBER IS NINE EIGHT SEVEN SIX FIVE EXTENSION TWO FOUR", "errors": 0}
+      ],
+      "notes": "3/3 transcripts match reference."
+    },
+    {
+      "id": "S3-c_continuous-paced",
+      "fixture": "samples/c_continuous.wav (13.76 s, 3 utterances)",
+      "paced": true,
+      "vad_init_ms": {"initMs": 206.3, "warmMs": 1.5},
+      "asr_init_ms": {"initMs": 1889.3, "glueAndDataMs": 776.8, "recognizerMs": 1110.2},
+      "pacing": {"lagP50Ms": 0.9, "lagP95Ms": 59.2, "lagMaxMs": 89.2, "framesLagging": 312, "frames": 429},
+      "vad": {"p50MsPerFrame": 1.1, "p95MsPerFrame": 1.6, "maxMsPerFrame": 2.0, "rtf": 0.0328, "maxProb": 0.99999},
+      "asr": {"feedCalls": 420, "decodeCalls": 41, "feedMsP50": 0.2, "feedMsP95": 83.0, "feedMsMax": 118.6, "totalDecodeMs": 3475.3, "rtfTotal": 0.2604,
+              "firstPartialLatencyP50Ms": 623.7, "firstPartialLatencyP95Ms": 664.3,
+              "lastSpeechToFinalP50Ms": 515.2, "lastSpeechToFinalP95Ms": 515.9,
+              "endpointToFinalP50Ms": 3.2, "endpointToFinalP95Ms": 3.9},
+      "utterances": [
+        {"audioMs": 5056, "speechMs": 4320, "partials": 12, "decodeMs": 1359.1, "rtf": 0.269, "firstPartialMs": 584.3, "lastSpeechToFinalMs": 514.0, "endpointToFinalMs": 2.0, "text": "PLEASE BOOK A CAB FROM BANJARA HILLS TO THE AIRPORT FOR SIX THIRTY TOMORROW MORNING", "errors": 0, "note": "'6.30' spoken as 'six thirty'; no ITN applied, counted as correct"},
+        {"audioMs": 3136, "speechMs": 2368, "partials": 7, "decodeMs": 837.1, "rtf": 0.267, "firstPartialMs": 623.7, "lastSpeechToFinalMs": 515.9, "endpointToFinalMs": 3.9, "text": "THE DRIVER SHOULD CALL ME WHEN HE REACHES THE GATE", "errors": 0},
+        {"audioMs": 5152, "speechMs": 4000, "partials": 12, "decodeMs": 1279.1, "rtf": 0.248, "firstPartialMs": 664.3, "lastSpeechToFinalMs": 515.2, "endpointToFinalMs": 3.2, "text": "IF THE FAIR IS MORE THAN FIVE HUNDRED RUPEES SEND ME A MESSAGE FIRST", "reference": "If the fare is more than five hundred rupees send me a message first", "errors": 1, "errorDetail": "fare -> FAIR (homophone)"}
+      ],
+      "notes": "37/38 words correct (WER 2.6%). Proper noun 'Banjara Hills' correct."
+    },
+    {
+      "id": "S4-a_single-paced",
+      "fixture": "samples/a_single.wav (3.36 s, 2 utterances)",
+      "paced": true,
+      "vad_init_ms": {"initMs": 261.2, "warmMs": 1.4},
+      "asr_init_ms": {"initMs": 2211.7, "glueAndDataMs": 736.7, "recognizerMs": 1472.6},
+      "pacing": {"lagP50Ms": 0.6, "lagP95Ms": 44.9, "lagMaxMs": 91.3, "framesLagging": 85, "frames": 104},
+      "vad": {"p50MsPerFrame": 0.9, "p95MsPerFrame": 1.5, "maxMsPerFrame": 3.5, "rtf": 0.0310, "maxProb": 0.9995},
+      "asr": {"feedCalls": 97, "decodeCalls": 9, "feedMsP50": 0.2, "feedMsP95": 68.3, "feedMsMax": 119.9, "totalDecodeMs": 674.4, "rtfTotal": 0.2218,
+              "firstPartialLatencyP50Ms": 664.2, "firstPartialLatencyP95Ms": 742.5,
+              "lastSpeechToFinalP50Ms": 565.5, "lastSpeechToFinalP95Ms": 575.1,
+              "endpointToFinalP50Ms": 53.5, "endpointToFinalP95Ms": 63.1},
+      "utterances": [
+        {"audioMs": 1056, "speechMs": 416, "partials": 1, "decodeMs": 222.4, "rtf": 0.211, "firstPartialMs": 664.2, "lastSpeechToFinalMs": 565.5, "endpointToFinalMs": 53.5, "text": "HELLO", "errors": 0},
+        {"audioMs": 1984, "speechMs": 1216, "partials": 3, "decodeMs": 452.0, "rtf": 0.228, "firstPartialMs": 742.5, "lastSpeechToFinalMs": 575.1, "endpointToFinalMs": 63.1, "text": "CAN YOU HEAR ME CLEARLY", "errors": 0}
+      ],
+      "notes": "2/2 transcripts match reference (the fixture has a >500 ms pause between 'Hello.' and 'Can you hear me clearly?', so the VAD correctly emits 2 turns)."
+    },
+    {
+      "id": "U1-f_three-unpaced",
+      "fixture": "samples/f_three.wav",
+      "paced": false,
+      "wallMs": 5882.3,
+      "asr": {"totalDecodeMs": 5008.9, "rtfTotal": 0.4485, "perUtteranceRtf": [0.403, 0.448, 0.471]},
+      "notes": "No pacing; latency fields null. Run on a loaded machine (machine state degraded over the session)."
+    },
+    {
+      "id": "U2-f_three-unpaced",
+      "fixture": "samples/f_three.wav",
+      "paced": false,
+      "wallMs": 6945.4,
+      "asr": {"totalDecodeMs": 6050.1, "rtfTotal": 0.5417, "perUtteranceRtf": [0.503, 0.556, 0.549]},
+      "notes": "Repeat of U1; shows machine-load sensitivity of single-thread WASM."
+    }
+  ],
+  "superseded_runs": {
+    "reason": "Runs 2-5 were recorded before the harness was fixed to feed pre-roll frames (ev.audioTs - preRollFrames) into the streaming decoder; keep for the compute-RTF floor observed on a quiet machine.",
+    "paced": [
+      {"id": "f_three (no preroll)", "firstPartialP50Ms": 749.3, "firstPartialP95Ms": 889.6, "lastSpeechToFinalP50Ms": 515.2, "rtfTotal": 0.2909},
+      {"id": "f_three repeat (no preroll)", "firstPartialP50Ms": 720.8, "firstPartialP95Ms": 797.3, "lastSpeechToFinalP50Ms": 515.7, "rtfTotal": 0.1998},
+      {"id": "b_multi (no preroll)", "firstPartialP50Ms": 558.5, "firstPartialP95Ms": 795.0, "lastSpeechToFinalP50Ms": 515.6, "rtfTotal": 0.1581},
+      {"id": "c_continuous (no preroll)", "firstPartialP50Ms": 436.7, "firstPartialP95Ms": 741.2, "lastSpeechToFinalP50Ms": 515.9, "rtfTotal": 0.1647, "wer": "1 error in utterance 1 ('Please' -> 'LEE'S'); utterance 3 'fare' was correct in this run"},
+      {"id": "a_single (no preroll)", "firstPartialP50Ms": 468.0, "firstPartialP95Ms": 762.5, "lastSpeechToFinalP50Ms": 515.3, "rtfTotal": 0.1363}
+    ],
+    "unpaced": [
+      {"id": "f_three unpaced (no preroll, quiet machine)", "wallMs": 1934.9, "rtfTotal": 0.1435, "perUtteranceRtf": [0.129, 0.146, 0.149]},
+      {"id": "f_three unpaced (no preroll)", "wallMs": 2936.9, "rtfTotal": 0.2210, "perUtteranceRtf": [0.150, 0.242, 0.239]}
+    ]
+  },
+  "comparison_whisper_tiny_en_q8_wasm": {
+    "source": "results/bench-results.json (runs D, E, F)",
+    "asrMs_per_utterance": [3571, 6511],
+    "rtf": [0.95, 3.73],
+    "first_partial": "none - batch decode, transcript only after full utterance",
+    "endToEndMs_per_utterance": [4092, 7218]
+  },
+  "caveats": [
+    "Single machine, single browser (headless Chrome, Wasm SIMD, 1 thread), synthetic TTS fixtures (LibriSpeech-style en-US voice), not human en-IN speech.",
+    "WER on these fixtures is optimistic: the engine is an en (LibriSpeech + GigaSpeech) model tested on clean synthetic speech.",
+    "RTF varied 0.14-0.54 with background machine load; VAD cost was stable (1.0-1.3 ms p50, 1.5-1.8 ms p95).",
+    "Peak RAM of the sherpa WASM module was not measured (MEMFS holds the ~183 MB .data image; use Chrome Task Manager on a real device).",
+    "Sherpa-onnx WASM SIMD bundle dates from the prebuilt release v1.13.7; newer releases may differ in size and speed."
+  ]
+}

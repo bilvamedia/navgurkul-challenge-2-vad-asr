@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>VAD + ASR benchmark harness</title>
+<style>
+  body { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin: 24px; background:#0f1115; color:#d7dce2; }
+  h1 { font-size: 18px; }
+  #log { white-space: pre-wrap; font-size: 12px; line-height: 1.45; }
+  .ok { color:#7ee787 } .warn { color:#f2cc60 } .err { color:#ff7b72 }
+  pre#out { background:#161b22; padding:12px; border-radius:6px; max-height:60vh; overflow:auto; }
+</style>
+</head>
+<body>
+<h1>Client-side VAD + ASR — automated benchmark</h1>
+<div id="log">booting…</div>
+<pre id="out"></pre>
+<script type="module">
+import { VadEngine, concatF32, percentile, FRAME_MS } from "./src/vad-engine.js";
+
+const qs = new URLSearchParams(location.search);
+const wavUrl = qs.get("wav") || "samples/b_multi.wav";
+const knownOnsetMs = qs.has("onset") ? Number(qs.get("onset")) : null;
+const doAsr = qs.get("asr") !== "0";
+const asrDevice = qs.get("device") || "wasm";
+const cfg = {
+  threshold: Number(qs.get("threshold") || 0.5),
+  minSilenceMs: Number(qs.get("minSilence") || 400),
+  minSpeechMs: Number(qs.get("minSpeech") || 250),
+  prerollMs: Number(qs.get("preroll") || 300),
+  maxUtteranceMs: Number(qs.get("maxUtt") || 30000),
+};
+const ORT_URL = new URL("./models/ort/ort.min.js", location.href).href;
+const ORT_WASM = new URL("./models/ort/", location.href).href;
+const VAD_MODEL = new URL("./models/silero_vad.onnx", location.href).href;
+
+const logEl = document.getElementById("log");
+const outEl = document.getElementById("out");
+const log = (s, cls = "") => { logEl.innerHTML += `\n<span class="${cls}">${s}</span>`; };
+window.__BENCH__ = { status: "running", wavUrl, config: cfg };
+
+function now() { return performance.now(); }
+
+async function decodeTo16k(url) {
+  const t0 = now();
+  const ab = await (await fetch(url)).arrayBuffer();
+  const ctx = new AudioContext();
+  const buf = await ctx.decodeAudioData(ab.slice(0));
+  await ctx.close();
+  const targetSr = 16000;
+  const frames = Math.ceil(buf.duration * targetSr);
+  const off = new OfflineAudioContext(1, frames, targetSr);
+  const src = off.createBufferSource();
+  src.buffer = buf;
+  src.connect(off.destination);
+  src.start();
+  const rendered = await off.startRendering();
+  return { audio: rendered.getChannelData(0), decodeMs: now() - t0, sourceSeconds: buf.duration };
+}
+
+function makeWorker(url, type = "classic") {
+  return new Promise((resolve, reject) => {
+    const w = new Worker(url, { type });
+    const pending = new Map();
+    let seq = 0;
+    w.addEventListener("message", (e) => {
+      const m = e.data;
+      if (m.id !== undefined && pending.has(m.id)) {
+        const { resolve, reject } = pending.get(m.id);
+        pending.delete(m.id);
+        if (m.type === "error") reject(new Error(m.message)); else resolve(m);
+      } else if (m.type === "ready") {
+        w.dispatchEvent(new CustomEvent("ready", { detail: m }));
+      } else if (m.type === "progress") {
+        w.dispatchEvent(new CustomEvent("progress", { detail: m }));
+      } else if (m.type === "error") {
+        w.dispatchEvent(new CustomEvent("failure", { detail: m }));
+      }
+    });
+    w.__call = (msg, transfer) => new Promise((res, rej) => {
+      const id = ++seq;
+      pending.set(id, { resolve: res, reject: rej });
+      w.postMessage({ ...msg, id }, transfer || []);
+    });
+    resolve(w);
+  });
+}
+
+async function main() {
+  log(`wav=${wavUrl} asr=${doAsr} cfg=${JSON.stringify(cfg)}`);
+  const vad = await makeWorker("./src/vad.worker.js");
+  const readyP = new Promise((res) => vad.addEventListener("ready", (e) => res(e.detail)));
+  vad.__call({ type: "init", ortUrl: ORT_URL, wasmPaths: ORT_WASM, modelUrl: VAD_MODEL, numThreads: 1 });
+  const vadReady = await Promise.race([
+    readyP,
+    new Promise((_, rej) => setTimeout(() => rej(new Error("VAD init timeout 60s")), 60000)),
+  ]);
+  log(`VAD ready initMs=${vadReady.initMs.toFixed(1)} warmMs=${vadReady.warmMs.toFixed(1)}`, "ok");
+  window.__BENCH__.vadInit = { initMs: vadReady.initMs, warmMs: vadReady.warmMs };
+
+  const { audio, decodeMs, sourceSeconds } = await decodeTo16k(wavUrl);
+  log(`decoded ${sourceSeconds.toFixed(2)}s -> ${(audio.length / 16000).toFixed(2)}s @16k in ${decodeMs.toFixed(0)}ms`);
+
+  let asr = null;
+  if (doAsr) {
+    asr = await makeWorker("./src/asr.worker.js", "module");
+    const p = new Promise((res) => asr.addEventListener("ready", (e) => res(e.detail)));
+    const lastPct = new Map();
+    asr.addEventListener("progress", (e) => {
+      const d = e.detail;
+      if (!d.total) return;
+      const pct = Math.floor(100 * d.loaded / d.total);
+      if (lastPct.get(d.file) === pct) return;
+      if (pct % 20 !== 0 && pct !== 100) return;
+      lastPct.set(d.file, pct);
+      log(`  model ${d.file}: ${pct}%`);
+    });
+    asr.addEventListener("failure", (e) => log("ASR failure: " + e.detail.message, "err"));
+    asr.__call({ type: "init", device: asrDevice, numThreads: 1 });
+    const asrReady = await Promise.race([
+      p,
+      new Promise((_, rej) => setTimeout(() => rej(new Error("ASR init timeout 300s")), 300000)),
+    ]);
+    log(`ASR ready ${asrReady.modelId} initMs=${asrReady.initMs.toFixed(0)}`, "ok");
+    window.__BENCH__.asrInit = { initMs: asrReady.initMs, modelId: asrReady.modelId };
+  }
+
+  const engine = new VadEngine(cfg);
+  const frameCosts = [];
+  const utterances = [];
+  let startEvents = [];
+  let i = 0;
+  const nFrames = Math.floor(audio.length / 512);
+  const tRun0 = now();
+  let maxProb = 0, framesAbove = 0;
+
+  for (; i < nFrames; i++) {
+    const frame = audio.slice(i * 512, i * 512 + 512);
+    const tFrame = i * FRAME_MS;
+    const m = await vad.__call({ type: "frame", data: frame });
+    frameCosts.push(m.ms);
+    if (m.prob > maxProb) maxProb = m.prob;
+    if (m.prob >= cfg.threshold) framesAbove += 1;
+
+    const events = engine.pushFrame(frame, m.prob, tFrame);
+    for (const ev of events) {
+      if (ev.type === "speech-start") {
+        startEvents.push(ev);
+        log(`frame ${i} (${tFrame}ms): speech-start prob=${ev.prob.toFixed(3)}`);
+        if (!window.__BENCH__.firstStart) {
+          window.__BENCH__.firstStart = {
+            frameIndex: i, audioTs: ev.audioTs, confirmedAtTs: ev.confirmedAtTs,
+            prob: ev.prob, vadMs: m.ms, preRollFrames: ev.preRollFrames,
+          };
+        }
+      } else if (ev.type === "utterance-end") {
+        log(`frame ${i} (${tFrame}ms): utterance-end dur=${ev.durationMs.toFixed(0)}ms reason=${ev.reason}`);
+        const rec = {
+          startTs: ev.audioStartTs, endTs: ev.audioEndTs, durationMs: ev.durationMs,
+          speechMs: ev.speechMs, reason: ev.reason,
+        };
+        if (asr) {
+          const tSubmit = now();
+          const r = await asr.__call({ type: "transcribe", audio: ev.audio.slice(0) });
+          rec.asrMs = r.ms;
+          rec.asrRtf = r.ms / (ev.audio.length / 16);
+          rec.text = r.text;
+          rec.endToEndMs = now() - tSubmit + (ev.trailingSilenceMs || 0);
+          log(`  ASR ${r.ms.toFixed(0)}ms RTF=${rec.asrRtf.toFixed(3)}: "${r.text}"`, "ok");
+        }
+        utterances.push(rec);
+      } else if (ev.type === "utterance-discarded") {
+        log(`  discarded: ${ev.reason}`, "warn");
+      }
+    }
+  }
+
+  const runMs = now() - tRun0;
+  const audioMs = nFrames * FRAME_MS;
+  const avgFrame = frameCosts.reduce((a, b) => a + b, 0) / frameCosts.length;
+  const result = {
+    status: "done",
+    wavUrl,
+    sourceSeconds,
+    audioSeconds: audioMs / 1000,
+    config: cfg,
+    knownOnsetMs,
+    frames: nFrames,
+    wallMs: runMs,
+    vad: {
+      avgMsPerFrame: avgFrame,
+      p50MsPerFrame: percentile(frameCosts, 50),
+      p95MsPerFrame: percentile(frameCosts, 95),
+      maxMsPerFrame: Math.max(...frameCosts),
+      rtf: (avgFrame * nFrames) / audioMs,
+      framesToConfirm: engine.cfg.confirmFrames,
+      maxProb,
+      framesAboveThreshold: framesAbove,
+    },
+    start: window.__BENCH__.firstStart || null,
+    onsetDetectionErrorMs:
+      knownOnsetMs !== null && window.__BENCH__.firstStart
+        ? window.__BENCH__.firstStart.audioTs + 0 - knownOnsetMs
+        : null,
+    utterances,
+    vadInit: window.__BENCH__.vadInit,
+    asrInit: window.__BENCH__.asrInit || null,
+  };
+  window.__BENCH__ = result;
+  outEl.textContent = JSON.stringify(result, null, 2);
+  log("DONE", "ok");
+  window.__BENCH_DONE__ = true;
+}
+
+main().catch((e) => {
+  console.error(e);
+  window.__BENCH__ = { status: "error", message: String(e && e.stack || e) };
+  window.__BENCH_DONE__ = true;
+  log("ERROR " + (e && e.message || e), "err");
+});
+</script>
+</body>
+</html>

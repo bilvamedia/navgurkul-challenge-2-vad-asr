@@ -1,0 +1,324 @@
+{
+  "ranAt": "2026-12-14T19:17:29.654Z",
+  "environment": {
+    "browser": "Chrome/159.0.8154.58",
+    "os": "win32",
+    "node": "v22.16.0",
+    "headless": true,
+    "flags": [
+      "--enable-precise-memory-info",
+      "--use-fake-device-for-media-stream",
+      "--use-fake-ui-for-media-stream"
+    ],
+    "method": "OS working set (Win32_Process WorkingSetSize) for every chrome.exe carrying this run's --user-data-dir token; fresh browser, one tab"
+  },
+  "snapshots": {
+    "pageLoadedIdle": {
+      "label": "page loaded, engines not started",
+      "at": "2026-12-14T19:17:33.411Z",
+      "processes": [
+        {
+          "pid": 56476,
+          "type": "browser",
+          "workingSetMB": 135
+        },
+        {
+          "pid": 59696,
+          "type": "crashpad-handler",
+          "workingSetMB": 10
+        },
+        {
+          "pid": 54304,
+          "type": "gpu-process",
+          "workingSetMB": 122.1
+        },
+        {
+          "pid": 60928,
+          "type": "utility",
+          "workingSetMB": 34.9
+        },
+        {
+          "pid": 61376,
+          "type": "utility",
+          "workingSetMB": 18.1
+        },
+        {
+          "pid": 51736,
+          "type": "renderer",
+          "workingSetMB": 11.5
+        },
+        {
+          "pid": 56492,
+          "type": "renderer",
+          "workingSetMB": 13
+        },
+        {
+          "pid": 18508,
+          "type": "renderer",
+          "workingSetMB": 59.2
+        },
+        {
+          "pid": 31976,
+          "type": "renderer",
+          "workingSetMB": 40.1
+        },
+        {
+          "pid": 60116,
+          "type": "renderer",
+          "workingSetMB": 42.2
+        },
+        {
+          "pid": 17688,
+          "type": "renderer",
+          "workingSetMB": 39.8
+        },
+        {
+          "pid": 58396,
+          "type": "utility",
+          "workingSetMB": 19.5
+        },
+        {
+          "pid": 4392,
+          "type": "utility",
+          "workingSetMB": 66.3
+        }
+      ],
+      "processCount": 13,
+      "totalRssMB": 611.7,
+      "rendererRssMB": 205.8,
+      "browserAndGpuRssMB": 257.1,
+      "utilityRssMB": 138.8,
+      "otherRssMB": 10,
+      "page": {
+        "jsHeapUsedMB": 0.88,
+        "jsHeapTotalMB": 1.79,
+        "state": "IDLE"
+      }
+    },
+    "streamingEngineLoaded": {
+      "label": "VAD + streaming zipformer loaded (fake mic running)",
+      "at": "2026-12-14T19:17:45.805Z",
+      "processes": [
+        {
+          "pid": 56476,
+          "type": "browser",
+          "workingSetMB": 142.4
+        },
+        {
+          "pid": 59696,
+          "type": "crashpad-handler",
+          "workingSetMB": 9.2
+        },
+        {
+          "pid": 54304,
+          "type": "gpu-process",
+          "workingSetMB": 117
+        },
+        {
+          "pid": 60928,
+          "type": "utility",
+          "workingSetMB": 35.6
+        },
+        {
+          "pid": 61376,
+          "type": "utility",
+          "workingSetMB": 16.9
+        },
+        {
+          "pid": 51736,
+          "type": "renderer",
+          "workingSetMB": 12.8
+        },
+        {
+          "pid": 56492,
+          "type": "renderer",
+          "workingSetMB": 14.9
+        },
+        {
+          "pid": 18508,
+          "type": "renderer",
+          "workingSetMB": 670.6
+        },
+        {
+          "pid": 31976,
+          "type": "renderer",
+          "workingSetMB": 38.7
+        },
+        {
+          "pid": 60116,
+          "type": "renderer",
+          "workingSetMB": 40.8
+        },
+        {
+          "pid": 17688,
+          "type": "renderer",
+          "workingSetMB": 38.6
+        },
+        {
+          "pid": 58396,
+          "type": "utility",
+          "workingSetMB": 24.7
+        },
+        {
+          "pid": 4392,
+          "type": "utility",
+          "workingSetMB": 63.9
+        },
+        {
+          "pid": 58372,
+          "type": "utility",
+          "workingSetMB": 20.3
+        },
+        {
+          "pid": 57780,
+          "type": "renderer",
+          "workingSetMB": 37.9
+        },
+        {
+          "pid": 60236,
+          "type": "renderer",
+          "workingSetMB": 38
+        },
+        {
+          "pid": 57032,
+          "type": "renderer",
+          "workingSetMB": 38
+        },
+        {
+          "pid": 57940,
+          "type": "renderer",
+          "workingSetMB": 38.1
+        },
+        {
+          "pid": 31528,
+          "type": "renderer",
+          "workingSetMB": 37.9
+        },
+        {
+          "pid": 57264,
+          "type": "renderer",
+          "workingSetMB": 37.9
+        },
+        {
+          "pid": 51060,
+          "type": "renderer",
+          "workingSetMB": 39.2
+        },
+        {
+          "pid": 59864,
+          "type": "renderer",
+          "workingSetMB": 3.6
+        }
+      ],
+      "processCount": 22,
+      "totalRssMB": 1517,
+      "rendererRssMB": 1087,
+      "browserAndGpuRssMB": 259.4,
+      "utilityRssMB": 161.4,
+      "otherRssMB": 9.2,
+      "page": {
+        "jsHeapUsedMB": 2.91,
+        "jsHeapTotalMB": 5.35,
+        "state": "IDLE"
+      }
+    },
+    "afterDecodeRun": {
+      "label": "after decoding f_three.wav (3 turns)",
+      "at": "2026-12-14T19:17:55.197Z",
+      "processes": [
+        {
+          "pid": 56476,
+          "type": "browser",
+          "workingSetMB": 145.1
+        },
+        {
+          "pid": 59696,
+          "type": "crashpad-handler",
+          "workingSetMB": 9.3
+        },
+        {
+          "pid": 54304,
+          "type": "gpu-process",
+          "workingSetMB": 127.1
+        },
+        {
+          "pid": 60928,
+          "type": "utility",
+          "workingSetMB": 38
+        },
+        {
+          "pid": 61376,
+          "type": "utility",
+          "workingSetMB": 16.9
+        },
+        {
+          "pid": 51736,
+          "type": "renderer",
+          "workingSetMB": 35.9
+        },
+        {
+          "pid": 18508,
+          "type": "renderer",
+          "workingSetMB": 690.1
+        },
+        {
+          "pid": 31976,
+          "type": "renderer",
+          "workingSetMB": 38.7
+        },
+        {
+          "pid": 60116,
+          "type": "renderer",
+          "workingSetMB": 40.8
+        },
+        {
+          "pid": 17688,
+          "type": "renderer",
+          "workingSetMB": 38.6
+        },
+        {
+          "pid": 58396,
+          "type": "utility",
+          "workingSetMB": 24.3
+        },
+        {
+          "pid": 4392,
+          "type": "utility",
+          "workingSetMB": 63.9
+        },
+        {
+          "pid": 58372,
+          "type": "utility",
+          "workingSetMB": 20.3
+        },
+        {
+          "pid": 59864,
+          "type": "renderer",
+          "workingSetMB": 4.9
+        }
+      ],
+      "processCount": 14,
+      "totalRssMB": 1293.9,
+      "rendererRssMB": 849,
+      "browserAndGpuRssMB": 272.2,
+      "utilityRssMB": 163.4,
+      "otherRssMB": 9.3,
+      "page": {
+        "jsHeapUsedMB": 4.03,
+        "jsHeapTotalMB": 6.36,
+        "state": "IDLE"
+      }
+    }
+  },
+  "decodeWallMs": 8885,
+  "deltasMB": {
+    "enginesOnTopOfIdle": 905.3,
+    "rendererEnginesOnTopOfIdle": 881.2,
+    "decodeRunOverEngineLoaded": -223.1
+  },
+  "notes": [
+    "Chrome headless shares one renderer process for the page and its dedicated Web Workers, so the sherpa WASM heap shows up under rendererRssMB.",
+    "The sherpa worker reports a 512 MB WASM heap reservation (Module.HEAPU8.buffer.byteLength); only touched pages are resident in RSS.",
+    "Working-set numbers include V8/JIT warm-up and page cache; treat them as an upper bound on steady-state footprint for a 196 MB model bundle."
+  ]
+}
